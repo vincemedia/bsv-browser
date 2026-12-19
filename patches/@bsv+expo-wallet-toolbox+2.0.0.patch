@@ -988,7 +988,7 @@ index 59a5bc9..3487b61 100644
      walletLook: a?.walletLook ?? b?.walletLook
    }
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/core/backup/codec.ts b/node_modules/@bsv/expo-wallet-toolbox/core/backup/codec.ts
-index a4e95a1..ee7fae1 100644
+index 2f3cbec..7dcb8d0 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/core/backup/codec.ts
 +++ b/node_modules/@bsv/expo-wallet-toolbox/core/backup/codec.ts
 @@ -114,6 +114,7 @@ export function estimateAppDataBytes(appData: AppDataSnapshot | undefined): numb
@@ -1008,7 +1008,7 @@ index a4e95a1..ee7fae1 100644
    /**
     * Verbatim value of key_value_store['wallet_look']: how the app draws this wallet (its
     * avatar), as the app's own JSON. The toolbox only carries it.
-@@ -353,6 +356,7 @@ function decodeAppData(raw: unknown): AppDataSnapshot | undefined {
+@@ -358,6 +361,7 @@ function decodeAppData(raw: unknown): AppDataSnapshot | undefined {
      peerpayOutbox?: unknown
      receiveIssuedDates?: unknown
      contacts?: unknown
@@ -1016,7 +1016,7 @@ index a4e95a1..ee7fae1 100644
      walletLook?: unknown
    }
    if (a.localpayPending !== undefined && typeof a.localpayPending !== 'string') {
-@@ -378,6 +382,8 @@ function decodeAppData(raw: unknown): AppDataSnapshot | undefined {
+@@ -383,6 +387,8 @@ function decodeAppData(raw: unknown): AppDataSnapshot | undefined {
      peerpayOutbox: a.peerpayOutbox as string | undefined,
      receiveIssuedDates: a.receiveIssuedDates as string[] | undefined,
      ...(a.contacts !== undefined ? { contacts: a.contacts as string } : {}),
@@ -1096,10 +1096,10 @@ index 97ccbb1..af7f599 100644
        written++
      } else if (Date.parse(c.updatedAt) > Date.parse(had.updated_at)) {
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/core/backup/push.ts b/node_modules/@bsv/expo-wallet-toolbox/core/backup/push.ts
-index 97b3906..a55357c 100644
+index 3dfc52e..2e11d3b 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/core/backup/push.ts
 +++ b/node_modules/@bsv/expo-wallet-toolbox/core/backup/push.ts
-@@ -19,6 +19,8 @@ import { Hash, Utils } from '@bsv/sdk'
+@@ -19,6 +19,8 @@ import { Hash, Utils, type SymmetricKey } from '@bsv/sdk'
  import type { StorageExpoSQLite } from '../storage/StorageExpoSQLite'
  import { captureAppDataSnapshot, isEmptyAppData } from './appData'
  import { captureContacts } from './contactsBackup'
@@ -1107,8 +1107,8 @@ index 97b3906..a55357c 100644
 +import { getActiveProfileIndex } from '../profiles/profileStore'
  import type { ContactsDb } from '../contacts/contactsStore'
  import { BackupClient, BackupHttpError, ERR_SEQ_CONFLICT } from './client'
- import { encodeChunk, estimateAppDataBytes, estimateEncodedBytes, isEmptyChunk, type BackupSeal } from './codec'
-@@ -193,6 +195,17 @@ export async function pushOnce(deps: PushDeps): Promise<PushResult> {
+ import {
+@@ -229,6 +231,17 @@ export async function pushOnce(deps: PushDeps): Promise<PushResult> {
    } catch {
      // contacts wait for the next push
    }
@@ -1127,7 +1127,7 @@ index 97b3906..a55357c 100644
  
    // Bail BEFORE the expensive part when the chunk cannot possibly be accepted.
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/core/backup/restoreOnImport.ts b/node_modules/@bsv/expo-wallet-toolbox/core/backup/restoreOnImport.ts
-index dbe8108..4761b75 100644
+index 6138626..e40d90f 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/core/backup/restoreOnImport.ts
 +++ b/node_modules/@bsv/expo-wallet-toolbox/core/backup/restoreOnImport.ts
 @@ -36,6 +36,8 @@
@@ -1138,8 +1138,8 @@ index dbe8108..4761b75 100644
 +import { getActiveProfileIndex } from '../profiles/profileStore'
  import type { ContactsDb } from '../contacts/contactsStore'
  import { BackupClient } from './client'
- import type { AppDataSnapshot } from './codec'
-@@ -191,6 +193,18 @@ export async function restoreOnImport(deps: RestoreOnImportDeps): Promise<Restor
+ import { BackupKeyMismatchError, type AppDataSnapshot } from './codec'
+@@ -228,6 +230,18 @@ export async function restoreOnImport(deps: RestoreOnImportDeps): Promise<Restor
          console.warn('[backup] contacts could not be restored', (error as Error)?.message)
        }
      }
@@ -1816,7 +1816,7 @@ index 0000000..27ba52e
 +}
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/core/collectibles/collectiblesModel.ts b/node_modules/@bsv/expo-wallet-toolbox/core/collectibles/collectiblesModel.ts
 new file mode 100644
-index 00000000..e128304c
+index 0000000..e128304
 --- /dev/null
 +++ b/node_modules/@bsv/expo-wallet-toolbox/core/collectibles/collectiblesModel.ts
 @@ -0,0 +1,342 @@
@@ -2164,7 +2164,7 @@ index 00000000..e128304c
 +}
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/core/collectibles/collectiblesWallet.ts b/node_modules/@bsv/expo-wallet-toolbox/core/collectibles/collectiblesWallet.ts
 new file mode 100644
-index 00000000..b9d4d59e
+index 0000000..b9d4d59
 --- /dev/null
 +++ b/node_modules/@bsv/expo-wallet-toolbox/core/collectibles/collectiblesWallet.ts
 @@ -0,0 +1,249 @@
@@ -2419,7 +2419,7 @@ index 00000000..b9d4d59e
 +}
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/core/collectibles/ordinals.ts b/node_modules/@bsv/expo-wallet-toolbox/core/collectibles/ordinals.ts
 new file mode 100644
-index 00000000..0cee9bf6
+index 0000000..0cee9bf
 --- /dev/null
 +++ b/node_modules/@bsv/expo-wallet-toolbox/core/collectibles/ordinals.ts
 @@ -0,0 +1,279 @@
@@ -2704,7 +2704,7 @@ index 00000000..0cee9bf6
 +}
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/core/collectibles/sigil.ts b/node_modules/@bsv/expo-wallet-toolbox/core/collectibles/sigil.ts
 new file mode 100644
-index 00000000..3768084c
+index 0000000..3768084
 --- /dev/null
 +++ b/node_modules/@bsv/expo-wallet-toolbox/core/collectibles/sigil.ts
 @@ -0,0 +1,130 @@
@@ -3892,7 +3892,7 @@ index f898a92..e977067 100644
  
    return <WalletConnectionContext.Provider value={value}>{children}</WalletConnectionContext.Provider>
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/core/context/WalletContext.tsx b/node_modules/@bsv/expo-wallet-toolbox/core/context/WalletContext.tsx
-index 0a59bd8..686e7be 100644
+index d054c3e..1f493af 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/core/context/WalletContext.tsx
 +++ b/node_modules/@bsv/expo-wallet-toolbox/core/context/WalletContext.tsx
 @@ -150,11 +150,15 @@ import {
@@ -3911,14 +3911,14 @@ index 0a59bd8..686e7be 100644
  import { configureMandala } from '@bsv/mandala'
  import { MessageBoxClient } from '@bsv/message-box-client'
  import { wrapAbortActionForSettlements } from '../mandala/abortGuard'
-@@ -222,6 +226,7 @@ import {
-   useProfiles,
+@@ -223,6 +227,7 @@ import {
    type ProfileRecord
  } from '../profiles/profileStore'
+ import { clearVaultScopes, configureVaultScopes } from '../services/vaultScopes'
 +import { overviewCacheKeys } from '../walletOverviewCache'
- import { vaultStore } from '../services/vault/vaultStore'
  import { guardVaultAccess } from '../services/vault/guard'
  import { StorageProvider, ChaintracksServiceClient } from '@bsv/wallet-toolbox-mobile'
+ import { StorageExpoSQLite } from '../storage'
 @@ -253,12 +258,14 @@ import {
    type PushProfileKey
  } from '../push/identities'
@@ -3994,7 +3994,7 @@ index 0a59bd8..686e7be 100644
    checkProfileRemoval: async () => ({ kind: 'refused', reason: 'unsupported' }),
    removeProfile: async () => ({ kind: 'refused', reason: 'unsupported' }),
    storage: null,
-@@ -1131,6 +1166,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -1136,6 +1171,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
      // reset the daily cap (misc-p2-04). Best-effort — see reloadAutoApproveLedger.
      // Re-run (with the threshold) once the profile store loads; see the config effect.
      reloadAutoApproveLedger()
@@ -4002,7 +4002,7 @@ index 0a59bd8..686e7be 100644
      AsyncStorage.getItem('walletSettings').then(v => {
        if (v) setSettings(prev => ({ ...prev, ...JSON.parse(v) }))
      })
-@@ -1185,6 +1221,8 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -1190,6 +1226,8 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
  
    const btmsPromptHandler = useCallback(
      (originator: string, message: string): Promise<boolean> => {
@@ -4011,7 +4011,7 @@ index 0a59bd8..686e7be 100644
        return new Promise<boolean>(resolve => {
          btmsQueue.enqueue({ originator, message, resolve })
        })
-@@ -1206,6 +1244,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -1211,6 +1249,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
  
    const mandalaPromptHandler = useCallback(
      (originator: string, message: string): Promise<boolean> => {
@@ -4019,7 +4019,7 @@ index 0a59bd8..686e7be 100644
        return new Promise<boolean>(resolve => {
          mandalaQueue.enqueue({ originator, message, resolve })
        })
-@@ -1286,7 +1325,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -1291,7 +1330,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
    )
  
    const basketAccessCallback = useCallback(
@@ -4028,7 +4028,7 @@ index 0a59bd8..686e7be 100644
        incomingRequest: PermissionRequest & {
          requestID: string
          basket?: string
-@@ -1296,7 +1335,8 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -1301,7 +1340,8 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
        },
        manager?: SigningPolicyPermissionsManager
      ) => {
@@ -4038,7 +4038,7 @@ index 0a59bd8..686e7be 100644
          basketQueue.enqueue({
            requestID: incomingRequest.requestID,
            basket: incomingRequest.basket,
-@@ -1311,7 +1351,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -1316,7 +1356,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
    )
  
    const certificateAccessCallback = useCallback(
@@ -4047,7 +4047,7 @@ index 0a59bd8..686e7be 100644
        incomingRequest: PermissionRequest & {
          requestID: string
          certificate?: {
-@@ -1325,7 +1365,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -1330,7 +1370,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
        },
        manager?: SigningPolicyPermissionsManager
      ) => {
@@ -4056,7 +4056,7 @@ index 0a59bd8..686e7be 100644
          const certificate = incomingRequest.certificate as any
          certificateQueue.enqueue({
            requestID: incomingRequest.requestID,
-@@ -1343,10 +1383,11 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -1348,10 +1388,11 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
    )
  
    const protocolPermissionCallback = useCallback(
@@ -4070,7 +4070,7 @@ index 0a59bd8..686e7be 100644
  
        const [protocolSecurityLevel, protocolNameString] = protocolID
  
-@@ -1367,7 +1408,6 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -1372,7 +1413,6 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
          type: permissionType,
          manager
        })
@@ -4078,7 +4078,7 @@ index 0a59bd8..686e7be 100644
      },
      [protocolQueue.enqueue]
    )
-@@ -1377,6 +1417,9 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -1382,6 +1422,9 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
        args: PermissionRequest & { requestID: string },
        manager?: SigningPolicyPermissionsManager
      ): Promise<void> => {
@@ -4088,7 +4088,7 @@ index 0a59bd8..686e7be 100644
        // Auto-approve small transactions if within threshold, per-originator
        // cooldown, and the global rolling 24h cap (misc-p2-04) — accounting
        // lives in autoApprovePolicy.ts. Read the persisted threshold fresh on
-@@ -1400,6 +1443,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -1405,6 +1448,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
          recordAutoApproved: (originator, satoshis) => {
            autoApprovePolicy.record({ originator, satoshis, at: Date.now() })
            persistAutoApproveLedger()
@@ -4096,7 +4096,7 @@ index 0a59bd8..686e7be 100644
          },
          enqueue: spendingQueue.enqueue,
          currentManager: () => managersRef.current.signingPermissionsManager
-@@ -1412,12 +1456,41 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -1417,12 +1461,41 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
      async (args: GroupPermissionRequest, manager?: SigningPolicyPermissionsManager): Promise<void> => {
        const { requestID, originator, permissions } = args ?? ({} as GroupPermissionRequest)
        if (!requestID || !permissions) return
@@ -4138,7 +4138,7 @@ index 0a59bd8..686e7be 100644
    // ---- WAB + network + storage configuration ----
    const [selectedMethod, setSelectedMethod] = useState<string>('')
    const [selectedNetwork, setSelectedNetwork] = useState<AppChain>(e2eSafeChain(DEFAULT_CHAIN))
-@@ -1465,6 +1538,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -1470,6 +1543,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
    const [switchingProfile, setSwitchingProfile] = useState(false)
    /** The profile a removal is working on, for the cover's label; null the rest of the time. */
    const [removingProfile, setRemovingProfile] = useState<number | null>(null)
@@ -4146,7 +4146,7 @@ index 0a59bd8..686e7be 100644
  
    // Flag that indicates configuration is complete. For returning users,
    // if a snapshot exists we auto-mark configComplete.
-@@ -1492,6 +1566,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -1497,6 +1571,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
      () =>
        Promise.all([
          reloadAutoApproveLedger(),
@@ -4154,40 +4154,7 @@ index 0a59bd8..686e7be 100644
          loadUserAvatarIcon(),
          connectionStore.reload(),
          AsyncStorage.getItem(profileScopedKey(AUTO_APPROVE_STORAGE_KEY))
-@@ -1730,15 +1805,11 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
-         }
- 
-         const wallet = new Wallet(signer, services, undefined, privilegedKeyManager)
--        // Consumed only by the toolbox storage-boundary hook. The value is set
--        // by trusted host code and compared with WalletClient's originator;
--        // external action fields cannot manufacture this authorization bit.
--        Object.defineProperty(wallet, '__bsvVaultAdminOriginator', {
--          value: adminOriginator,
--          enumerable: false,
--          configurable: false,
--          writable: false
--        })
-+        // Names the host's own originator, once, from trusted host code. The
-+        // wallet toolbox then sets `isAdminOriginator` on the createAction
-+        // arguments it hands to storage, from the originator WalletClient
-+        // supplied, so external action fields cannot manufacture it.
-+        wallet.setAdminOriginator(adminOriginator)
- 
-         // Every write to the transaction/output tables refreshes the money on
-         // screen immediately. The monitor's onTransactionStatusChanged only
-@@ -1822,7 +1893,10 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
-             ...StorageProvider.createStorageBaseOptions(walletChain),
-             feeModel: { model: 'sat/kb', value: 100 },
-             identityKey,
--            databaseName: selectedDb
-+            databaseName: selectedDb,
-+            // An unreachable chain service must not let an abort of a noSend
-+            // transaction release its inputs: retry the chain check instead.
-+            refuseOfflineNosendAbort: true
-           })
-           phoneStorage.setServices(services)
-           // Lets the createAction input backstop tell a site's own earlier
-@@ -1888,7 +1962,39 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -1895,7 +1970,39 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
              localStorageAdded = true
            }
  
@@ -4228,7 +4195,7 @@ index 0a59bd8..686e7be 100644
              restoreIntentRef.current = false
              setBackupRestore({ phase: 'checking', chunks: 0, total: 0 })
              try {
-@@ -2129,6 +2235,10 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -2137,6 +2244,10 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
            permissionModules: colorModule ? { btms: btmsModule, color: colorModule } : { btms: btmsModule }
          } as any)
  
@@ -4239,7 +4206,7 @@ index 0a59bd8..686e7be 100644
          permissionsManager.onRetire(buildPrompts.retire)
  
          const bindPromptCallbacks = (mgr: SigningPolicyPermissionsManager) => {
-@@ -3440,13 +3550,16 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -3459,13 +3570,16 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
      } finally {
        switchInFlightRef.current = false
        setSwitchingProfile(false)
@@ -4257,7 +4224,7 @@ index 0a59bd8..686e7be 100644
        await runProfileTransition(() => switchProfileImpl(n))
      },
      [runProfileTransition, switchProfileImpl]
-@@ -3458,8 +3571,12 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -3477,8 +3591,12 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
     * on each network the first time the profile is built there. */
    const addProfile = useCallback(async () => {
      if (!profilesSupported) return
@@ -4270,7 +4237,7 @@ index 0a59bd8..686e7be 100644
        await switchProfileImpl(record.index)
      })
    }, [profilesSupported, runProfileTransition, switchProfileImpl])
-@@ -3584,6 +3701,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -3603,6 +3721,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
      const refusal = removalRefusal(deps)
      if (refusal) return { kind: 'refused', reason: refusal }
      let result: RemoveProfileResult = { kind: 'refused', reason: 'busy' }
@@ -4278,7 +4245,7 @@ index 0a59bd8..686e7be 100644
      await runProfileTransition(async () => {
        setRemovingProfile(deps.index)
        try {
-@@ -4196,6 +4314,9 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -4217,6 +4336,9 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
        try {
          const keys = await AsyncStorage.getAllKeys()
          const stale = keys.filter(k => k.startsWith('cached_wallet_balance_'))
@@ -4288,7 +4255,7 @@ index 0a59bd8..686e7be 100644
          // XR-058: the legacy (pre-network-scoping) `Balance` component wrote
          // an exact, unscoped `cached_wallet_balance` key with no trailing
          // underscore, which the prefix filter above never matches. Nothing
-@@ -4229,12 +4350,15 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -4250,12 +4372,15 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
              PROFILE_KEY_SUFFIX_RE.test(k) ||
              k === BACKUP_PUSH_ENABLED_KEY ||
              k === PUSH_REGISTRATION_KEY ||
@@ -4305,7 +4272,7 @@ index 0a59bd8..686e7be 100644
  
        try {
          const keys = await AsyncStorage.getAllKeys()
-@@ -4788,6 +4912,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -4809,6 +4934,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
        addProfile,
        switchingProfile,
        removingProfile,
@@ -4313,7 +4280,7 @@ index 0a59bd8..686e7be 100644
        checkProfileRemoval,
        removeProfile,
        storage,
-@@ -4849,6 +4974,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
+@@ -4870,6 +4996,7 @@ export const WalletContextProvider: React.FC<WalletContextProps> = ({ children =
        addProfile,
        switchingProfile,
        removingProfile,
@@ -4548,13 +4515,13 @@ index ec37cba..785537a 100644
 +  return { requests, enqueue, advance, removeById, removeWhere, clear }
  }
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/core/i18n/translations.tsx b/node_modules/@bsv/expo-wallet-toolbox/core/i18n/translations.tsx
-index 79af803..e7427d8 100644
+index fb2a737..8ef37d7 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/core/i18n/translations.tsx
 +++ b/node_modules/@bsv/expo-wallet-toolbox/core/i18n/translations.tsx
-@@ -100,6 +100,195 @@ try {
- const resources = {
-   en: {
-     translation: {
+@@ -131,6 +131,195 @@ const resources = {
+       paymail_pay_this_address: 'Pay this address',
+       paymail_arrives: 'Arrives',
+       paymail_arrives_accepted: 'As soon as their wallet accepts it',
 +      // Wave 3D: contacts (addresses, CSV, totals, key check) and activity (fee, When, stuck payments), desktop wording
 +      actcon_fee_label: "Network fee",
 +      stuck_explain_both: "Stuck? Send it again (it's the same payment, so you can't pay twice), or cancel it and keep the money.",
@@ -4747,7 +4714,7 @@ index 79af803..e7427d8 100644
        token_balances_header: 'Balances',
        wallet_coin_switcher: 'Choose which coin to show',
        wallet_activity_empty_asset: 'No {{ticker}} activity yet',
-@@ -130,7 +319,7 @@ const resources = {
+@@ -161,7 +350,7 @@ const resources = {
        pay_asset_needs_bsv_short: 'Needs BSV for the fee',
        pay_asset_frozen_note: "{{amount}} {{ticker}} of your balance is frozen and can't be sent.",
        pay_asset_paused: "{{issuer}} has paused {{ticker}} transfers, so this can't be sent right now.",
@@ -4756,7 +4723,7 @@ index 79af803..e7427d8 100644
        pay_asset_address_status: 'Not available for {{ticker}}',
        pay_asset_self_unregistered: "{{issuer}} hasn't registered you to send {{ticker}}. You can still be paid in it.",
        pay_asset_unidentified: "This wallet couldn't identify this token, so it can't send it yet.",
-@@ -197,24 +386,24 @@ const resources = {
+@@ -228,24 +417,24 @@ const resources = {
        token_status_reversed: 'Reversed',
        token_status_stuck: 'Waiting to settle',
        // Browser UI
@@ -4788,7 +4755,7 @@ index 79af803..e7427d8 100644
        enable_web3: 'Enable Web3',
        tabs: 'Tabs',
        unlock_web3_features: 'Unlock Web3 features',
-@@ -222,6 +411,7 @@ const resources = {
+@@ -253,6 +442,7 @@ const resources = {
        // General actions
        cancel: 'Cancel',
        done: 'Done',
@@ -4796,7 +4763,7 @@ index 79af803..e7427d8 100644
        discard: 'Discard',
        deny: 'Deny',
        allow: 'Allow',
-@@ -231,13 +421,13 @@ const resources = {
+@@ -262,13 +452,13 @@ const resources = {
        search: 'Search',
        loading: 'Loading...',
        continue: 'Continue',
@@ -4813,7 +4780,7 @@ index 79af803..e7427d8 100644
        details: 'Details',
        hide_details: 'Hide details',
  
-@@ -247,7 +437,7 @@ const resources = {
+@@ -278,7 +468,7 @@ const resources = {
        wallet: 'Wallet',
        activity: 'Activity',
        configuration: 'Configuration',
@@ -4822,7 +4789,7 @@ index 79af803..e7427d8 100644
        storage_row: 'Storage',
        storage_title: 'Wallet storage',
        storage_db_size: 'Database: {{size}}',
-@@ -279,12 +469,12 @@ const resources = {
+@@ -310,12 +500,12 @@ const resources = {
        backup_push_on_toast: 'Backups on — catching up now',
        backup_push_off_toast: 'Backups off — nothing more will be sent',
        permissions: 'Permissions',
@@ -4837,7 +4804,7 @@ index 79af803..e7427d8 100644
        vault_hero_body: 'Cool storage for the long term, locked to your own YubiKeys. Needs two or more YubiKey 5 NFC.',
        vault_unsupported_title: 'Needs a YubiKey',
        vault_unsupported_body: 'Two or more YubiKey 5 NFC, plus a phone that can read them.',
-@@ -531,6 +721,9 @@ const resources = {
+@@ -570,6 +760,9 @@ const resources = {
        vault_pin_retries: '{{count}} attempts left',
        vault_locked: 'Vault locked',
        vault_retry: 'Try again',
@@ -4847,7 +4814,7 @@ index 79af803..e7427d8 100644
        vault_cancel: 'Cancel',
        vault_dismiss: 'Dismiss',
        // errors
-@@ -618,23 +811,24 @@ const resources = {
+@@ -678,23 +871,24 @@ const resources = {
        scan_shares_legacy_ack: 'I understand',
  
        // Account
@@ -4880,7 +4847,7 @@ index 79af803..e7427d8 100644
        you_have: 'You have',
        switching: 'Switching...',
        mainnet: 'Mainnet',
-@@ -653,7 +847,7 @@ const resources = {
+@@ -713,7 +907,7 @@ const resources = {
        tx_status_transferred: 'Transferred',
        tx_status_accepted: 'Accepted',
        tx_status_broadcasting: 'Processing',
@@ -4889,7 +4856,7 @@ index 79af803..e7427d8 100644
        tx_status_unsigned: 'Draft',
        tx_status_nonfinal: 'Pending',
        tx_status_pending: 'Pending',
-@@ -702,13 +896,13 @@ const resources = {
+@@ -762,13 +956,13 @@ const resources = {
        wallet_activity: 'Activity',
  
        // Identity / Payments screen
@@ -4906,7 +4873,7 @@ index 79af803..e7427d8 100644
        no_pending_payments: 'No pending payments',
        outgoing_payments: 'Outgoing',
        review_imported_payment: 'Review imported payment',
-@@ -738,18 +932,18 @@ const resources = {
+@@ -798,18 +992,18 @@ const resources = {
        // Trust screen
        trust_updated: 'Trust network updated',
        failed_to_save: 'Failed to save',
@@ -4931,7 +4898,7 @@ index 79af803..e7427d8 100644
        description_length_error: 'Description must be between 5 and 50 characters',
        enter_domain_hint: 'Enter provider domain',
        enter_details_hint: 'Enter provider details',
-@@ -761,35 +955,48 @@ const resources = {
+@@ -821,35 +1015,48 @@ const resources = {
        imported: 'Imported',
        unable_to_generate_address: 'Unable to generate BSV address',
        send_bsv: 'Send BSV',
@@ -4989,7 +4956,7 @@ index 79af803..e7427d8 100644
        nearby_advisory_body:
          "You'll be asked to allow Wi-Fi, Bluetooth, or NFC access. This is only used to connect you directly to a nearby device for payment — never sent to our servers, and never used to build a profile of you.",
        backup_reminder_now: 'Back up keys now',
-@@ -804,7 +1011,7 @@ const resources = {
+@@ -864,7 +1071,7 @@ const resources = {
        restore_backup_unverified_title: 'Backup may be incomplete',
        restore_backup_unverified_body:
          'Your wallet restored, but the backup on the server could not be confirmed as complete. If some history is missing, restore again later once the other device has finished uploading.',
@@ -4998,7 +4965,7 @@ index 79af803..e7427d8 100644
  
        // Permission sheet
        reject: 'Reject',
-@@ -823,32 +1030,32 @@ const resources = {
+@@ -883,32 +1090,32 @@ const resources = {
        color_prompt_relinquish_title: 'Remove Token Holding',
  
        // Amount input
@@ -5042,7 +5009,7 @@ index 79af803..e7427d8 100644
        import_invalid_input_message:
          'Please enter a valid recovery phrase (12–24 words) or a 64-character hex private key.',
        import_setup_failed: 'Failed to set up wallet: {{error}}',
-@@ -857,13 +1064,13 @@ const resources = {
+@@ -917,13 +1124,13 @@ const resources = {
  
        // Backup shares
        or: 'or',
@@ -5060,7 +5027,7 @@ index 79af803..e7427d8 100644
        scan_shares_recovering: 'Recovering wallet...',
        scan_shares_scan_first: 'Scan your first backup share',
        scan_shares_progress: '{{scanned}} of {{needed}} shares scanned',
-@@ -877,7 +1084,7 @@ const resources = {
+@@ -937,7 +1144,7 @@ const resources = {
        // Shown when the biometric prompt guarding the keychain is refused, so
        // the recovered secret could not be stored. The buttons reuse the generic
        // `cancel` / `retry` keys, which are already translated everywhere.
@@ -5069,7 +5036,7 @@ index 79af803..e7427d8 100644
        scan_shares_biometric_message: 'Biometric access is needed to protect your wallet keys. Please try again.',
        recovery_replace_wallet_title: 'Replace the wallet on this phone?',
        recovery_replace_wallet_body:
-@@ -889,8 +1096,8 @@ const resources = {
+@@ -949,8 +1156,8 @@ const resources = {
        scan_wallet_qr_hint: 'Point the camera at a wallet pairing QR code',
  
        // Biometric prompts
@@ -5080,7 +5047,7 @@ index 79af803..e7427d8 100644
        biometric_unlock_wallet: 'Unlock your wallet',
        wallet_lost_title: 'Wallet key destroyed',
        wallet_lost_body:
-@@ -907,24 +1114,30 @@ const resources = {
+@@ -967,24 +1174,30 @@ const resources = {
        // Connections screen
        connections: 'Connections',
        advanced: 'Advanced',
@@ -5119,7 +5086,7 @@ index 79af803..e7427d8 100644
        wallet_not_ready: 'Wallet not ready',
        please_log_in_first: 'Please log in first',
        unknown_error: 'Unknown error',
-@@ -1037,8 +1250,8 @@ const resources = {
+@@ -1097,8 +1310,8 @@ const resources = {
        wallet_check_failed: "Couldn't finish checking. Try again.",
  
        // Local payments
@@ -5130,7 +5097,7 @@ index 79af803..e7427d8 100644
        local_pay_amount: 'Amount',
        local_pay_show_qr: 'Show this code to the payer',
        local_pay_scan_qr: 'Scan the payee’s code',
-@@ -1157,7 +1370,7 @@ const resources = {
+@@ -1217,7 +1430,7 @@ const resources = {
        contact_delete: 'Delete contact',
        contact_delete_body: 'This removes {{name}} from your contacts. It does not affect any past payments.',
        contact_handle_caption: 'Their registered handle · only they can change it',
@@ -5139,7 +5106,7 @@ index 79af803..e7427d8 100644
        contact_save: 'Save contact',
        contact_identifier: 'Identifier',
        contact_saved: 'Contact saved',
-@@ -1171,6 +1384,8 @@ const resources = {
+@@ -1231,6 +1444,8 @@ const resources = {
        profile_label: 'profile{{number}}',
        profile_add: 'Add profile',
        profile_switching: 'Switching to {{profile}}…',
@@ -5148,7 +5115,7 @@ index 79af803..e7427d8 100644
        profile_switch_failed: 'Couldn’t open {{profile}}. Check your connection and try again.',
        profile_switcher_a11y: 'Switch profile',
        profile_settings_scope_note: 'Network and connection settings apply to {{profile}} only.',
-@@ -1234,6 +1449,11 @@ const resources = {
+@@ -1294,6 +1509,11 @@ const resources = {
        pay_review_note_edit: 'Add a note',
        pay_review_delivery_host: 'Delivering to',
        pay_trust_contact: 'Your contact',
@@ -5160,10 +5127,10 @@ index 79af803..e7427d8 100644
        pay_trust_handle_attested: 'Registered',
        pay_trust_handle_domain_attested: 'Verified by {{domain}}',
        pay_review_route_live: "Pays live, straight to their wallet, when they're online",
-@@ -1375,6 +1595,195 @@ const resources = {
-   },
-   zh: {
-     translation: {
+@@ -1464,6 +1684,195 @@ const resources = {
+       paymail_pay_this_address: '向此地址付款',
+       paymail_arrives: '到账时间',
+       paymail_arrives_accepted: '对方钱包接受后立即到账',
 +      // Wave 3D: contacts (addresses, CSV, totals, key check) and activity (fee, When, stuck payments), desktop wording
 +      actcon_fee_label: "网络费用",
 +      stuck_explain_both: "卡住了？重新发送（这是同一笔付款，不会付两次钱），或者取消它，钱留在你这里。",
@@ -5356,7 +5323,7 @@ index 79af803..e7427d8 100644
        token_balances_header: '余额',
        wallet_coin_switcher: '选择要显示的币种',
        wallet_activity_empty_asset: '暂无 {{ticker}} 活动',
-@@ -1404,7 +1813,7 @@ const resources = {
+@@ -1493,7 +1902,7 @@ const resources = {
        pay_asset_needs_bsv_short: '需要 BSV 支付手续费',
        pay_asset_frozen_note: '你余额中的 {{amount}} {{ticker}} 已冻结，无法发送。',
        pay_asset_paused: '{{issuer}} 已暂停 {{ticker}} 转账，现在无法发送。',
@@ -5365,7 +5332,7 @@ index 79af803..e7427d8 100644
        pay_asset_address_status: '{{ticker}} 不支持',
        pay_asset_self_unregistered: '{{issuer}} 尚未登记你发送 {{ticker}}。你仍然可以收款。',
        pay_asset_unidentified: '此钱包无法识别该代币，因此暂时无法发送。',
-@@ -1484,6 +1893,7 @@ const resources = {
+@@ -1573,6 +1982,7 @@ const resources = {
  
        cancel: '取消',
        done: '完成',
@@ -5373,7 +5340,7 @@ index 79af803..e7427d8 100644
        discard: '放弃',
        deny: '拒绝',
        allow: '允许',
-@@ -1772,6 +2182,9 @@ const resources = {
+@@ -1868,6 +2278,9 @@ const resources = {
        vault_pin_retries: '剩余 {{count}} 次尝试',
        vault_locked: '保险库已锁定',
        vault_retry: '重试',
@@ -5383,7 +5350,7 @@ index 79af803..e7427d8 100644
        vault_cancel: '取消',
        vault_dismiss: '关闭',
        vault_err_wrong_key: '这把 YubiKey 不是此保险库的密钥之一。',
-@@ -1858,6 +2271,7 @@ const resources = {
+@@ -1973,6 +2386,7 @@ const resources = {
        arc_custom_url: '自定义 URL',
        arc_apply: '应用',
        arc_reset_default: '重置为默认',
@@ -5391,7 +5358,7 @@ index 79af803..e7427d8 100644
        arc_requires_token: '需要密钥',
        arc_url_https_required: '必须使用 https（本地测试可用 http://localhost）',
        recovery_phrase: '恢复密钥',
-@@ -1993,6 +2407,19 @@ const resources = {
+@@ -2108,6 +2522,19 @@ const resources = {
        wallet_balance_show_in: '以 {{unit}} 显示',
        tx_detail_block: '区块',
        tx_detail_block_pending: '等待打包进区块',
@@ -5411,7 +5378,7 @@ index 79af803..e7427d8 100644
        biometric_advisory_body: '使用面容 ID 或指纹保护您的资产',
        biometric_advisory_body_degraded: '此设备未设置面容 ID 或指纹，因此您的钱包密钥仅由设备密码保护。',
        import_prompt_title: '已经有钱包了？',
-@@ -2113,6 +2540,12 @@ const resources = {
+@@ -2228,6 +2655,12 @@ const resources = {
        no_connections_subtitle: '扫描桌面应用的二维码以连接您的钱包',
        connections_active: '活跃',
        connections_disconnected: '已断开',
@@ -5424,7 +5391,7 @@ index 79af803..e7427d8 100644
        disconnect: '断开连接',
        reconnect: '重新连接',
        reconnect_failed: '重新连接失败',
-@@ -2353,6 +2786,8 @@ const resources = {
+@@ -2468,6 +2901,8 @@ const resources = {
        profile_label: 'profile{{number}}',
        profile_add: '添加个人资料',
        profile_switching: '正在切换到 {{profile}}…',
@@ -5433,7 +5400,7 @@ index 79af803..e7427d8 100644
        profile_switch_failed: '无法打开 {{profile}}。请检查网络连接后重试。',
        profile_switcher_a11y: '切换个人资料',
        profile_settings_scope_note: '网络和连接设置仅适用于 {{profile}}。',
-@@ -2412,6 +2847,10 @@ const resources = {
+@@ -2527,6 +2962,10 @@ const resources = {
        pay_review_note_edit: '添加备注',
        pay_review_delivery_host: '发送至',
        pay_trust_contact: '您的联系人',
@@ -5444,10 +5411,10 @@ index 79af803..e7427d8 100644
        pay_trust_handle_attested: '已注册',
        pay_trust_handle_domain_attested: '已由 {{domain}} 验证',
        pay_review_route_live: '对方在线时，直接实时付款到其钱包',
-@@ -2546,6 +2985,195 @@ const resources = {
-   },
-   hi: {
-     translation: {
+@@ -2693,6 +3132,195 @@ const resources = {
+       paymail_pay_this_address: 'इस पते को भुगतान करें',
+       paymail_arrives: 'पहुँचता है',
+       paymail_arrives_accepted: 'उनके वॉलेट के स्वीकार करते ही',
 +      // Wave 3D: contacts (addresses, CSV, totals, key check) and activity (fee, When, stuck payments), desktop wording
 +      actcon_fee_label: "नेटवर्क शुल्क",
 +      stuck_explain_both: "अटक गया? इसे फिर से भेजें (यह वही भुगतान है, इसलिए दो बार नहीं चुकाएँगे), या रद्द करके पैसे अपने पास रखें।",
@@ -5640,7 +5607,7 @@ index 79af803..e7427d8 100644
        token_balances_header: 'शेष राशि',
        wallet_coin_switcher: 'दिखाने के लिए सिक्का चुनें',
        wallet_activity_empty_asset: 'अभी तक कोई {{ticker}} गतिविधि नहीं',
-@@ -2577,7 +3205,7 @@ const resources = {
+@@ -2724,7 +3352,7 @@ const resources = {
        pay_asset_needs_bsv_short: 'शुल्क के लिए BSV चाहिए',
        pay_asset_frozen_note: 'आपके शेष में से {{amount}} {{ticker}} फ़्रीज़ है और भेजा नहीं जा सकता।',
        pay_asset_paused: '{{issuer}} ने {{ticker}} स्थानांतरण रोक दिए हैं, इसलिए यह अभी नहीं भेजा जा सकता।',
@@ -5649,7 +5616,7 @@ index 79af803..e7427d8 100644
        pay_asset_address_status: '{{ticker}} के लिए उपलब्ध नहीं',
        pay_asset_self_unregistered:
          '{{issuer}} ने आपको {{ticker}} भेजने के लिए पंजीकृत नहीं किया है। आप फिर भी इसमें भुगतान ले सकते हैं।',
-@@ -2674,6 +3302,7 @@ const resources = {
+@@ -2821,6 +3449,7 @@ const resources = {
  
        cancel: 'रद्द करें',
        done: 'हो गया',
@@ -5657,7 +5624,7 @@ index 79af803..e7427d8 100644
        discard: 'छोड़ें',
        deny: 'अस्वीकार करें',
        allow: 'अनुमति दें',
-@@ -2985,6 +3614,9 @@ const resources = {
+@@ -3140,6 +3769,9 @@ const resources = {
        vault_pin_retries: '{{count}} प्रयास शेष',
        vault_locked: 'वॉल्ट लॉक है',
        vault_retry: 'पुनः प्रयास करें',
@@ -5667,7 +5634,7 @@ index 79af803..e7427d8 100644
        vault_cancel: 'रद्द करें',
        vault_dismiss: 'खारिज करें',
        vault_err_wrong_key: 'यह YubiKey इस वॉल्ट की कुंजियों में से नहीं है।',
-@@ -3081,6 +3713,7 @@ const resources = {
+@@ -3258,6 +3890,7 @@ const resources = {
        arc_custom_url: 'कस्टम URL',
        arc_apply: 'लागू करें',
        arc_reset_default: 'डिफ़ॉल्ट पर रीसेट',
@@ -5675,7 +5642,7 @@ index 79af803..e7427d8 100644
        arc_requires_token: 'टोकन आवश्यक',
        arc_url_https_required: 'https आवश्यक है (स्थानीय परीक्षण के लिए http://localhost मान्य)',
        recovery_phrase: 'रिकवरी कुंजी',
-@@ -3220,6 +3853,19 @@ const resources = {
+@@ -3397,6 +4030,19 @@ const resources = {
        wallet_balance_show_in: '{{unit}} में दिखाएँ',
        tx_detail_block: 'ब्लॉक',
        tx_detail_block_pending: 'ब्लॉक की प्रतीक्षा',
@@ -5695,7 +5662,7 @@ index 79af803..e7427d8 100644
        biometric_advisory_body: 'अपनी संपत्ति को Face ID या अपनी उंगली की छाप से सुरक्षित करें',
        biometric_advisory_body_degraded:
          'इस डिवाइस पर Face ID या फ़िंगरप्रिंट सेट नहीं है, इसलिए आपकी वॉलेट कुंजी केवल डिवाइस पासकोड से सुरक्षित है।',
-@@ -3346,6 +3992,12 @@ const resources = {
+@@ -3523,6 +4169,12 @@ const resources = {
        no_connections_subtitle: 'अपने वॉलेट को कनेक्ट करने के लिए डेस्कटॉप ऐप से QR कोड स्कैन करें',
        connections_active: 'सक्रिय',
        connections_disconnected: 'डिस्कनेक्टेड',
@@ -5708,7 +5675,7 @@ index 79af803..e7427d8 100644
        disconnect: 'डिस्कनेक्ट',
        reconnect: 'पुनः कनेक्ट',
        reconnect_failed: 'पुनः कनेक्ट विफल',
-@@ -3601,6 +4253,8 @@ const resources = {
+@@ -3778,6 +4430,8 @@ const resources = {
        profile_label: 'profile{{number}}',
        profile_add: 'प्रोफ़ाइल जोड़ें',
        profile_switching: '{{profile}} पर स्विच हो रहा है…',
@@ -5717,7 +5684,7 @@ index 79af803..e7427d8 100644
        profile_switch_failed: '{{profile}} नहीं खुल सका। अपना कनेक्शन जाँचें और फिर से कोशिश करें।',
        profile_switcher_a11y: 'प्रोफ़ाइल बदलें',
        profile_settings_scope_note: 'नेटवर्क और कनेक्शन सेटिंग्स केवल {{profile}} पर लागू होती हैं।',
-@@ -3663,6 +4317,11 @@ const resources = {
+@@ -3840,6 +4494,11 @@ const resources = {
        pay_review_note_edit: 'नोट जोड़ें',
        pay_review_delivery_host: 'इस पते पर भेजा जा रहा है',
        pay_trust_contact: 'आपका संपर्क',
@@ -5729,10 +5696,10 @@ index 79af803..e7427d8 100644
        pay_trust_handle_attested: 'पंजीकृत',
        pay_trust_handle_domain_attested: '{{domain}} द्वारा सत्यापित',
        pay_review_route_live: 'जब वे ऑनलाइन हों, तो सीधे उनके वॉलेट में लाइव भुगतान',
-@@ -3809,6 +4468,195 @@ const resources = {
-   },
-   es: {
-     translation: {
+@@ -4019,6 +4678,195 @@ const resources = {
+       paymail_pay_this_address: 'Pagar a esta dirección',
+       paymail_arrives: 'Llega',
+       paymail_arrives_accepted: 'En cuanto su billetera lo acepte',
 +      // Wave 3D: contacts (addresses, CSV, totals, key check) and activity (fee, When, stuck payments), desktop wording
 +      actcon_fee_label: "Comisión de red",
 +      stuck_explain_both: "¿Atascado? Envíalo de nuevo (es el mismo pago, así que no pagarás dos veces) o cancélalo y quédate con el dinero.",
@@ -5925,7 +5892,7 @@ index 79af803..e7427d8 100644
        token_balances_header: 'Saldos',
        wallet_coin_switcher: 'Elige qué moneda mostrar',
        wallet_activity_empty_asset: 'Aún no hay actividad en {{ticker}}',
-@@ -3841,7 +4689,7 @@ const resources = {
+@@ -4051,7 +4899,7 @@ const resources = {
        pay_asset_paused:
          '{{issuer}} ha pausado las transferencias de {{ticker}}, así que esto no se puede enviar ahora.',
        pay_asset_no_address:
@@ -5934,7 +5901,7 @@ index 79af803..e7427d8 100644
        pay_asset_address_status: 'No disponible para {{ticker}}',
        pay_asset_self_unregistered:
          '{{issuer}} no te ha registrado para enviar {{ticker}}. Aun así puedes cobrar en este token.',
-@@ -3933,6 +4781,7 @@ const resources = {
+@@ -4143,6 +4991,7 @@ const resources = {
  
        cancel: 'Cancelar',
        done: 'Listo',
@@ -5942,7 +5909,7 @@ index 79af803..e7427d8 100644
        discard: 'Descartar',
        deny: 'Denegar',
        allow: 'Permitir',
-@@ -4253,6 +5102,9 @@ const resources = {
+@@ -4471,6 +5320,9 @@ const resources = {
        vault_pin_retries: '{{count}} intentos restantes',
        vault_locked: 'Caja fuerte bloqueada',
        vault_retry: 'Reintentar',
@@ -5952,7 +5919,7 @@ index 79af803..e7427d8 100644
        vault_cancel: 'Cancelar',
        vault_dismiss: 'Descartar',
        vault_err_wrong_key: 'Esta YubiKey no es una de las llaves de esta caja fuerte.',
-@@ -4353,6 +5205,7 @@ const resources = {
+@@ -4596,6 +5448,7 @@ const resources = {
        arc_custom_url: 'URL personalizada',
        arc_apply: 'Aplicar',
        arc_reset_default: 'Restablecer predeterminado',
@@ -5960,7 +5927,7 @@ index 79af803..e7427d8 100644
        arc_requires_token: 'requiere token',
        arc_url_https_required: 'Debe ser https (o http://localhost para pruebas locales)',
        recovery_phrase: 'Clave de recuperación',
-@@ -4492,6 +5345,19 @@ const resources = {
+@@ -4735,6 +5588,19 @@ const resources = {
        wallet_balance_show_in: 'Mostrar en {{unit}}',
        tx_detail_block: 'Bloque',
        tx_detail_block_pending: 'Esperando un bloque',
@@ -5980,7 +5947,7 @@ index 79af803..e7427d8 100644
        biometric_advisory_body: 'Protege tus activos con Face ID o tu huella digital',
        biometric_advisory_body_degraded:
          'Este dispositivo no tiene Face ID ni huella digital configurados, por lo que la clave de tu billetera solo está protegida por el código de acceso del dispositivo.',
-@@ -4619,6 +5485,12 @@ const resources = {
+@@ -4862,6 +5728,12 @@ const resources = {
        no_connections_subtitle: 'Escanea un código QR desde una app de escritorio para conectar tu billetera',
        connections_active: 'Activo',
        connections_disconnected: 'Desconectado',
@@ -5993,7 +5960,7 @@ index 79af803..e7427d8 100644
        disconnect: 'Desconectar',
        reconnect: 'Reconectar',
        reconnect_failed: 'Reconexión fallida',
-@@ -4878,6 +5750,8 @@ const resources = {
+@@ -5121,6 +5993,8 @@ const resources = {
        profile_label: 'profile{{number}}',
        profile_add: 'Añadir perfil',
        profile_switching: 'Cambiando a {{profile}}…',
@@ -6002,7 +5969,7 @@ index 79af803..e7427d8 100644
        profile_switch_failed: 'No se pudo abrir {{profile}}. Comprueba tu conexión e inténtalo de nuevo.',
        profile_switcher_a11y: 'Cambiar de perfil',
        profile_settings_scope_note: 'La configuración de red y conexión solo se aplica a {{profile}}.',
-@@ -4941,6 +5815,11 @@ const resources = {
+@@ -5184,6 +6058,11 @@ const resources = {
        pay_review_note_edit: 'Añadir una nota',
        pay_review_delivery_host: 'Entregando a',
        pay_trust_contact: 'Tu contacto',
@@ -6014,10 +5981,10 @@ index 79af803..e7427d8 100644
        pay_trust_handle_attested: 'Registrado',
        pay_trust_handle_domain_attested: 'Verificado por {{domain}}',
        pay_review_route_live: 'Paga en vivo, directo a su billetera, cuando esté en línea',
-@@ -5089,6 +5968,195 @@ const resources = {
-   },
-   fr: {
-     translation: {
+@@ -5366,6 +6245,195 @@ const resources = {
+       paymail_pay_this_address: 'Payer cette adresse',
+       paymail_arrives: 'Arrive',
+       paymail_arrives_accepted: 'Dès que son portefeuille l’accepte',
 +      // Wave 3D: contacts (addresses, CSV, totals, key check) and activity (fee, When, stuck payments), desktop wording
 +      actcon_fee_label: "Frais de réseau",
 +      stuck_explain_both: "Bloqué ? Renvoyez-le (c'est le même paiement, vous ne pouvez pas payer deux fois) ou annulez-le et gardez l'argent.",
@@ -6210,7 +6177,7 @@ index 79af803..e7427d8 100644
        token_balances_header: 'Soldes',
        wallet_coin_switcher: 'Choisir la monnaie à afficher',
        wallet_activity_empty_asset: 'Aucune activité {{ticker}} pour l’instant',
-@@ -5121,7 +6189,7 @@ const resources = {
+@@ -5398,7 +6466,7 @@ const resources = {
        pay_asset_paused:
          '{{issuer}} a suspendu les transferts de {{ticker}} ; cet envoi est donc impossible pour le moment.',
        pay_asset_no_address:
@@ -6219,7 +6186,7 @@ index 79af803..e7427d8 100644
        pay_asset_address_status: 'Indisponible pour les {{ticker}}',
        pay_asset_self_unregistered:
          '{{issuer}} ne vous a pas enregistré pour envoyer des {{ticker}}. Vous pouvez toujours en recevoir.',
-@@ -5222,6 +6290,7 @@ const resources = {
+@@ -5499,6 +6567,7 @@ const resources = {
  
        cancel: 'Annuler',
        done: 'Terminé',
@@ -6227,7 +6194,7 @@ index 79af803..e7427d8 100644
        discard: 'Abandonner',
        deny: 'Refuser',
        allow: 'Autoriser',
-@@ -5541,6 +6610,9 @@ const resources = {
+@@ -5827,6 +6896,9 @@ const resources = {
        vault_pin_retries: '{{count}} tentatives restantes',
        vault_locked: 'Coffre verrouillé',
        vault_retry: 'Réessayer',
@@ -6237,7 +6204,7 @@ index 79af803..e7427d8 100644
        vault_cancel: 'Annuler',
        vault_dismiss: 'Ignorer',
        vault_err_wrong_key: 'Cette YubiKey n’est pas l’une des clés de ce coffre.',
-@@ -5642,6 +6714,7 @@ const resources = {
+@@ -5953,6 +7025,7 @@ const resources = {
        arc_custom_url: 'URL personnalisée',
        arc_apply: 'Appliquer',
        arc_reset_default: 'Rétablir la valeur par défaut',
@@ -6245,7 +6212,7 @@ index 79af803..e7427d8 100644
        arc_requires_token: 'jeton requis',
        arc_url_https_required: 'Doit être en https (ou http://localhost pour les tests locaux)',
        recovery_phrase: 'Clé de récupération',
-@@ -5781,6 +6854,19 @@ const resources = {
+@@ -6092,6 +7165,19 @@ const resources = {
        wallet_balance_show_in: 'Afficher en {{unit}}',
        tx_detail_block: 'Bloc',
        tx_detail_block_pending: "En attente d'un bloc",
@@ -6265,7 +6232,7 @@ index 79af803..e7427d8 100644
        biometric_advisory_body: 'Protégez vos actifs avec Face ID ou votre empreinte digitale',
        biometric_advisory_body_degraded:
          "Cet appareil n'a pas de Face ID ni d'empreinte digitale configurés, votre clé de portefeuille n'est donc protégée que par le code d'accès de l'appareil.",
-@@ -5909,6 +6995,12 @@ const resources = {
+@@ -6220,6 +7306,12 @@ const resources = {
        no_connections_subtitle: 'Scannez un code QR depuis une app bureau pour connecter votre portefeuille',
        connections_active: 'Actif',
        connections_disconnected: 'Déconnecté',
@@ -6278,7 +6245,7 @@ index 79af803..e7427d8 100644
        disconnect: 'Déconnecter',
        reconnect: 'Reconnecter',
        reconnect_failed: 'Reconnexion échouée',
-@@ -5927,7 +7019,7 @@ const resources = {
+@@ -6238,7 +7330,7 @@ const resources = {
        payments: 'Paiements',
        pay: 'Payer',
        pay_direction_pay: 'Payer',
@@ -6287,7 +6254,7 @@ index 79af803..e7427d8 100644
        pay_cell_nearby_pay: 'Quelqu’un à proximité',
        pay_cell_nearby_pay_sub: 'Scannez son code',
        pay_cell_handle_pay: 'Quelqu’un à distance',
-@@ -6173,6 +7265,8 @@ const resources = {
+@@ -6484,6 +7576,8 @@ const resources = {
        profile_label: 'profile{{number}}',
        profile_add: 'Ajouter un profil',
        profile_switching: 'Passage à {{profile}}…',
@@ -6296,7 +6263,7 @@ index 79af803..e7427d8 100644
        profile_switch_failed: 'Impossible d’ouvrir {{profile}}. Vérifiez votre connexion et réessayez.',
        profile_switcher_a11y: 'Changer de profil',
        profile_settings_scope_note: 'Les réglages de réseau et de connexion s’appliquent uniquement à {{profile}}.',
-@@ -6237,6 +7331,11 @@ const resources = {
+@@ -6548,6 +7642,11 @@ const resources = {
        pay_review_note_edit: 'Ajouter une note',
        pay_review_delivery_host: 'Livraison à',
        pay_trust_contact: 'Votre contact',
@@ -6308,10 +6275,10 @@ index 79af803..e7427d8 100644
        pay_trust_handle_attested: 'Enregistré',
        pay_trust_handle_domain_attested: 'Vérifié par {{domain}}',
        pay_review_route_live: 'Paiement en direct, droit dans son portefeuille, quand il est en ligne',
-@@ -6389,6 +7488,195 @@ const resources = {
-   },
-   ar: {
-     translation: {
+@@ -6730,6 +7829,195 @@ const resources = {
+       paymail_pay_this_address: 'الدفع إلى هذا العنوان',
+       paymail_arrives: 'الوصول',
+       paymail_arrives_accepted: 'بمجرد أن تقبلها محفظتهم',
 +      // Wave 3D: contacts (addresses, CSV, totals, key check) and activity (fee, When, stuck payments), desktop wording
 +      actcon_fee_label: "رسوم الشبكة",
 +      stuck_explain_both: "عالقة؟ أرسِلها مرة أخرى (إنها الدفعة نفسها، فلن تدفع مرتين)، أو ألغِها واحتفظ بالمال.",
@@ -6504,7 +6471,7 @@ index 79af803..e7427d8 100644
        token_balances_header: 'الأرصدة',
        wallet_coin_switcher: 'اختر العملة المعروضة',
        wallet_activity_empty_asset: 'لا يوجد نشاط {{ticker}} بعد',
-@@ -6418,7 +7706,7 @@ const resources = {
+@@ -6759,7 +8047,7 @@ const resources = {
        pay_asset_needs_bsv_short: 'يلزم BSV لدفع الرسوم',
        pay_asset_frozen_note: '{{amount}} {{ticker}} من رصيدك مجمّد ولا يمكن إرساله.',
        pay_asset_paused: 'أوقفت {{issuer}} تحويلات {{ticker}}، لذا لا يمكن الإرسال الآن.',
@@ -6513,7 +6480,7 @@ index 79af803..e7427d8 100644
        pay_asset_address_status: 'غير متاح لـ {{ticker}}',
        pay_asset_self_unregistered: 'لم تسجّلك {{issuer}} لإرسال {{ticker}}. لا يزال بإمكانك استلامه.',
        pay_asset_unidentified: 'لم تتمكن المحفظة من التعرف على هذا الرمز، لذا لا يمكنها إرساله بعد.',
-@@ -6500,6 +7788,7 @@ const resources = {
+@@ -6841,6 +8129,7 @@ const resources = {
  
        cancel: 'إلغاء',
        done: 'تم',
@@ -6521,7 +6488,7 @@ index 79af803..e7427d8 100644
        discard: 'تجاهل',
        deny: 'رفض',
        allow: 'السماح',
-@@ -6801,6 +8090,9 @@ const resources = {
+@@ -7151,6 +8440,9 @@ const resources = {
        vault_pin_retries: 'المحاولات المتبقية: {{count}}',
        vault_locked: 'الخزنة مقفلة',
        vault_retry: 'إعادة المحاولة',
@@ -6531,7 +6498,7 @@ index 79af803..e7427d8 100644
        vault_cancel: 'إلغاء',
        vault_dismiss: 'تجاهل',
        vault_err_wrong_key: 'هذا المفتاح ليس من مفاتيح هذه الخزنة.',
-@@ -6893,6 +8185,7 @@ const resources = {
+@@ -7264,6 +8556,7 @@ const resources = {
        arc_custom_url: 'رابط مخصص',
        arc_apply: 'تطبيق',
        arc_reset_default: 'إعادة التعيين إلى الافتراضي',
@@ -6539,7 +6506,7 @@ index 79af803..e7427d8 100644
        arc_requires_token: 'يتطلب رمزًا',
        arc_url_https_required: 'يجب أن يكون https (أو http://localhost للاختبار المحلي)',
        recovery_phrase: 'مفتاح الاسترداد',
-@@ -7030,6 +8323,19 @@ const resources = {
+@@ -7401,6 +8694,19 @@ const resources = {
        wallet_balance_show_in: 'العرض بـ {{unit}}',
        tx_detail_block: 'الكتلة',
        tx_detail_block_pending: 'بانتظار كتلة',
@@ -6559,7 +6526,7 @@ index 79af803..e7427d8 100644
        biometric_advisory_body: 'احمِ أصولك باستخدام Face ID أو بصمة إصبعك',
        biometric_advisory_body_degraded:
          'لا يحتوي هذا الجهاز على Face ID أو بصمة إصبع مُفعّلة، لذا فإن مفتاح محفظتك محمي فقط برمز مرور الجهاز.',
-@@ -7155,6 +8461,12 @@ const resources = {
+@@ -7526,6 +8832,12 @@ const resources = {
        no_connections_subtitle: 'امسح رمز QR من تطبيق سطح المكتب لتوصيل محفظتك',
        connections_active: 'نشط',
        connections_disconnected: 'منقطع',
@@ -6572,7 +6539,7 @@ index 79af803..e7427d8 100644
        disconnect: 'قطع الاتصال',
        reconnect: 'إعادة الاتصال',
        reconnect_failed: 'فشل إعادة الاتصال',
-@@ -7172,7 +8484,7 @@ const resources = {
+@@ -7543,7 +8855,7 @@ const resources = {
        payments: 'المدفوعات',
        pay: 'الدفع',
        pay_direction_pay: 'ادفع',
@@ -6581,7 +6548,7 @@ index 79af803..e7427d8 100644
        pay_cell_nearby_pay: 'شخص قريب',
        pay_cell_nearby_pay_sub: 'امسح رمزه',
        pay_cell_handle_pay: 'شخص عن بُعد',
-@@ -7399,6 +8711,8 @@ const resources = {
+@@ -7770,6 +9082,8 @@ const resources = {
        profile_label: 'profile{{number}}',
        profile_add: 'إضافة ملف شخصي',
        profile_switching: 'جارٍ التبديل إلى {{profile}}…',
@@ -6590,7 +6557,7 @@ index 79af803..e7427d8 100644
        profile_switch_failed: 'تعذّر فتح {{profile}}. تحقّق من اتصالك وحاول مرة أخرى.',
        profile_switcher_a11y: 'تبديل الملف الشخصي',
        profile_settings_scope_note: 'تنطبق إعدادات الشبكة والاتصال على {{profile}} فقط.',
-@@ -7460,6 +8774,10 @@ const resources = {
+@@ -7831,6 +9145,10 @@ const resources = {
        pay_review_note_edit: 'إضافة ملاحظة',
        pay_review_delivery_host: 'التسليم إلى',
        pay_trust_contact: 'جهة اتصالك',
@@ -6601,10 +6568,10 @@ index 79af803..e7427d8 100644
        pay_trust_handle_attested: 'مسجَّل',
        pay_trust_handle_domain_attested: 'موثّق بواسطة {{domain}}',
        pay_review_route_live: 'يُدفع مباشرة إلى محفظته عندما يكون متصلًا',
-@@ -7599,6 +8917,195 @@ const resources = {
-   },
-   pt: {
-     translation: {
+@@ -8003,6 +9321,195 @@ const resources = {
+       paymail_pay_this_address: 'Pagar este endereço',
+       paymail_arrives: 'Chega',
+       paymail_arrives_accepted: 'Assim que a carteira dela o aceitar',
 +      // Wave 3D: contacts (addresses, CSV, totals, key check) and activity (fee, When, stuck payments), desktop wording
 +      actcon_fee_label: "Taxa de rede",
 +      stuck_explain_both: "Travou? Envie de novo (é o mesmo pagamento, então você não paga duas vezes) ou cancele e fique com o dinheiro.",
@@ -6797,7 +6764,7 @@ index 79af803..e7427d8 100644
        token_balances_header: 'Saldos',
        wallet_coin_switcher: 'Escolha qual moeda mostrar',
        wallet_activity_empty_asset: 'Ainda sem atividade em {{ticker}}',
-@@ -7630,7 +9137,7 @@ const resources = {
+@@ -8034,7 +9541,7 @@ const resources = {
        pay_asset_frozen_note: '{{amount}} {{ticker}} do seu saldo está congelado e não pode ser enviado.',
        pay_asset_paused: '{{issuer}} pausou as transferências de {{ticker}}, então isto não pode ser enviado agora.',
        pay_asset_no_address:
@@ -6806,7 +6773,7 @@ index 79af803..e7427d8 100644
        pay_asset_address_status: 'Indisponível para {{ticker}}',
        pay_asset_self_unregistered:
          '{{issuer}} não registou você para enviar {{ticker}}. Ainda pode receber nesse token.',
-@@ -7725,6 +9232,7 @@ const resources = {
+@@ -8129,6 +9636,7 @@ const resources = {
  
        cancel: 'Cancelar',
        done: 'Concluído',
@@ -6814,7 +6781,7 @@ index 79af803..e7427d8 100644
        discard: 'Descartar',
        deny: 'Negar',
        allow: 'Permitir',
-@@ -8041,6 +9549,9 @@ const resources = {
+@@ -8453,6 +9961,9 @@ const resources = {
        vault_pin_retries: '{{count}} tentativas restantes',
        vault_locked: 'Cofre bloqueado',
        vault_retry: 'Tentar novamente',
@@ -6824,7 +6791,7 @@ index 79af803..e7427d8 100644
        vault_cancel: 'Cancelar',
        vault_dismiss: 'Dispensar',
        vault_err_wrong_key: 'Esta YubiKey não é uma das chaves deste cofre.',
-@@ -8141,6 +9652,7 @@ const resources = {
+@@ -8577,6 +10088,7 @@ const resources = {
        arc_custom_url: 'URL personalizado',
        arc_apply: 'Aplicar',
        arc_reset_default: 'Repor predefinição',
@@ -6832,7 +6799,7 @@ index 79af803..e7427d8 100644
        arc_requires_token: 'requer token',
        arc_url_https_required: 'Deve ser https (ou http://localhost para testes locais)',
        recovery_phrase: 'Chave de recuperação',
-@@ -8280,6 +9792,19 @@ const resources = {
+@@ -8716,6 +10228,19 @@ const resources = {
        wallet_balance_show_in: 'Mostrar em {{unit}}',
        tx_detail_block: 'Bloco',
        tx_detail_block_pending: 'À espera de um bloco',
@@ -6852,7 +6819,7 @@ index 79af803..e7427d8 100644
        biometric_advisory_body: 'Proteja os seus ativos com o Face ID ou a sua impressão digital',
        biometric_advisory_body_degraded:
          'Este dispositivo não tem Face ID ou impressão digital configurados, por isso a chave da sua carteira está protegida apenas pelo código do dispositivo.',
-@@ -8408,6 +9933,12 @@ const resources = {
+@@ -8844,6 +10369,12 @@ const resources = {
        no_connections_subtitle: 'Digitalize um código QR de um app de desktop para conectar sua carteira',
        connections_active: 'Ativo',
        connections_disconnected: 'Desconectado',
@@ -6865,7 +6832,7 @@ index 79af803..e7427d8 100644
        disconnect: 'Desconectar',
        reconnect: 'Reconectar',
        reconnect_failed: 'Falha na reconexão',
-@@ -8666,6 +10197,8 @@ const resources = {
+@@ -9102,6 +10633,8 @@ const resources = {
        profile_label: 'profile{{number}}',
        profile_add: 'Adicionar perfil',
        profile_switching: 'Mudando para {{profile}}…',
@@ -6874,7 +6841,7 @@ index 79af803..e7427d8 100644
        profile_switch_failed: 'Não foi possível abrir {{profile}}. Verifique sua conexão e tente novamente.',
        profile_switcher_a11y: 'Trocar de perfil',
        profile_settings_scope_note: 'As configurações de rede e conexão se aplicam apenas a {{profile}}.',
-@@ -8730,6 +10263,11 @@ const resources = {
+@@ -9166,6 +10699,11 @@ const resources = {
        pay_review_note_edit: 'Adicionar uma nota',
        pay_review_delivery_host: 'Entregando a',
        pay_trust_contact: 'Seu contato',
@@ -6886,10 +6853,10 @@ index 79af803..e7427d8 100644
        pay_trust_handle_attested: 'Registrado',
        pay_trust_handle_domain_attested: 'Verificado por {{domain}}',
        pay_review_route_live: 'Paga ao vivo, direto na carteira da pessoa, quando ela estiver online',
-@@ -8878,6 +10416,195 @@ const resources = {
-   },
-   bn: {
-     translation: {
+@@ -9346,6 +10884,195 @@ const resources = {
+       paymail_pay_this_address: 'এই ঠিকানায় পরিশোধ করুন',
+       paymail_arrives: 'পৌঁছাবে',
+       paymail_arrives_accepted: 'তাদের ওয়ালেট গ্রহণ করামাত্র',
 +      // Wave 3D: contacts (addresses, CSV, totals, key check) and activity (fee, When, stuck payments), desktop wording
 +      actcon_fee_label: "নেটওয়ার্ক ফি",
 +      stuck_explain_both: "আটকে গেছে? আবার পাঠান (এটি একই পেমেন্ট, তাই দুবার টাকা যাবে না), অথবা বাতিল করে টাকা রেখে দিন।",
@@ -7082,7 +7049,7 @@ index 79af803..e7427d8 100644
        token_balances_header: 'ব্যালেন্স',
        wallet_coin_switcher: 'কোন কয়েন দেখাবেন তা বেছে নিন',
        wallet_activity_empty_asset: 'এখনও কোনো {{ticker}} কার্যকলাপ নেই',
-@@ -8909,7 +10636,7 @@ const resources = {
+@@ -9377,7 +11104,7 @@ const resources = {
        pay_asset_needs_bsv_short: 'ফি-এর জন্য BSV দরকার',
        pay_asset_frozen_note: 'আপনার ব্যালেন্সের {{amount}} {{ticker}} ফ্রিজ করা, পাঠানো যাবে না।',
        pay_asset_paused: '{{issuer}} {{ticker}} স্থানান্তর থামিয়ে রেখেছে, তাই এটি এখন পাঠানো যাবে না।',
@@ -7091,7 +7058,7 @@ index 79af803..e7427d8 100644
        pay_asset_address_status: '{{ticker}}-এর জন্য নয়',
        pay_asset_self_unregistered:
          '{{issuer}} আপনাকে {{ticker}} পাঠানোর জন্য নিবন্ধন করেনি। তবু আপনি এতে অর্থ নিতে পারবেন।',
-@@ -9007,6 +10734,7 @@ const resources = {
+@@ -9475,6 +11202,7 @@ const resources = {
  
        cancel: 'বাতিল',
        done: 'সম্পন্ন',
@@ -7099,7 +7066,7 @@ index 79af803..e7427d8 100644
        discard: 'বাতিল করুন',
        deny: 'প্রত্যাখ্যান',
        allow: 'অনুমতি দিন',
-@@ -9311,6 +11039,9 @@ const resources = {
+@@ -9787,6 +11515,9 @@ const resources = {
        vault_pin_retries: '{{count}}টি চেষ্টা বাকি',
        vault_locked: 'ভল্ট লক করা',
        vault_retry: 'আবার চেষ্টা করুন',
@@ -7109,7 +7076,7 @@ index 79af803..e7427d8 100644
        vault_cancel: 'বাতিল',
        vault_dismiss: 'বন্ধ করুন',
        vault_err_wrong_key: 'এই YubiKey এই ভল্টের কী-গুলির একটি নয়।',
-@@ -9405,6 +11136,7 @@ const resources = {
+@@ -9903,6 +11634,7 @@ const resources = {
        arc_custom_url: 'কাস্টম URL',
        arc_apply: 'প্রয়োগ করুন',
        arc_reset_default: 'ডিফল্টে ফিরিয়ে নিন',
@@ -7117,7 +7084,7 @@ index 79af803..e7427d8 100644
        arc_requires_token: 'টোকেন প্রয়োজন',
        arc_url_https_required: 'https হতে হবে (স্থানীয় পরীক্ষার জন্য http://localhost অনুমোদিত)',
        recovery_phrase: 'রিকভারি কী',
-@@ -9414,7 +11146,7 @@ const resources = {
+@@ -9912,7 +11644,7 @@ const resources = {
        testnet: 'টেস্টনেট',
        teratest: 'Teratest',
        scaletest: 'Scaling Teratest',
@@ -7126,7 +7093,7 @@ index 79af803..e7427d8 100644
        transactions: 'লেনদেন',
  
        no_transactions: 'এখনো কোনো লেনদেন নেই',
-@@ -9483,7 +11215,7 @@ const resources = {
+@@ -9981,7 +11713,7 @@ const resources = {
        retry: 'পুনরায় চেষ্টা',
        retry_failed: 'পুনরায় চেষ্টা ব্যর্থ',
        dismiss: 'বরখাস্ত',
@@ -7135,7 +7102,7 @@ index 79af803..e7427d8 100644
        valid_bsv_address: 'বৈধ BSV ঠিকানা প্রবেশ করা হয়েছে',
        searching: 'খুঁজছি...',
        unknown: 'অজানা',
-@@ -9496,7 +11228,7 @@ const resources = {
+@@ -9994,7 +11726,7 @@ const resources = {
        enter_valid_url: 'একটি বৈধ URL প্রবেশ করুন',
        checking_connection: 'সংযোগ পরীক্ষা করা হচ্ছে...',
        connection_failed: 'সংযোগ ব্যর্থ',
@@ -7144,7 +7111,7 @@ index 79af803..e7427d8 100644
  
        trust_updated: 'বিশ্বাস নেটওয়ার্ক আপডেট হয়েছে',
        failed_to_save: 'সংরক্ষণ করতে ব্যর্থ',
-@@ -9544,6 +11276,19 @@ const resources = {
+@@ -10042,6 +11774,19 @@ const resources = {
        wallet_balance_show_in: '{{unit}}-এ দেখান',
        tx_detail_block: 'ব্লক',
        tx_detail_block_pending: 'ব্লকের অপেক্ষায়',
@@ -7164,7 +7131,7 @@ index 79af803..e7427d8 100644
        biometric_advisory_body: 'আপনার সম্পদ Face ID বা আপনার আঙুলের ছাপ দিয়ে সুরক্ষিত করুন',
        biometric_advisory_body_degraded:
          'এই ডিভাইসে Face ID বা ফিঙ্গারপ্রিন্ট সেট করা নেই, তাই আপনার ওয়ালেট কী শুধুমাত্র ডিভাইসের পাসকোড দ্বারা সুরক্ষিত।',
-@@ -9670,6 +11415,12 @@ const resources = {
+@@ -10168,6 +11913,12 @@ const resources = {
        no_connections_subtitle: 'আপনার ওয়ালেট সংযুক্ত করতে ডেস্কটপ অ্যাপ থেকে QR কোড স্ক্যান করুন',
        connections_active: 'সক্রিয়',
        connections_disconnected: 'বিচ্ছিন্ন',
@@ -7177,7 +7144,7 @@ index 79af803..e7427d8 100644
        disconnect: 'সংযোগ বিচ্ছিন্ন',
        reconnect: 'পুনরায় সংযুক্ত',
        reconnect_failed: 'পুনরায় সংযোগ ব্যর্থ',
-@@ -9925,6 +11676,8 @@ const resources = {
+@@ -10423,6 +12174,8 @@ const resources = {
        profile_label: 'profile{{number}}',
        profile_add: 'প্রোফাইল যোগ করুন',
        profile_switching: '{{profile}}-এ যাওয়া হচ্ছে…',
@@ -7186,7 +7153,7 @@ index 79af803..e7427d8 100644
        profile_switch_failed: '{{profile}} খোলা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।',
        profile_switcher_a11y: 'প্রোফাইল পরিবর্তন করুন',
        profile_settings_scope_note: 'নেটওয়ার্ক ও সংযোগ সেটিংস শুধু {{profile}}-এ প্রযোজ্য।',
-@@ -9986,6 +11739,11 @@ const resources = {
+@@ -10484,6 +12237,11 @@ const resources = {
        pay_review_note_edit: 'একটি নোট যোগ করুন',
        pay_review_delivery_host: 'যেখানে পাঠানো হচ্ছে',
        pay_trust_contact: 'আপনার পরিচিতি',
@@ -7198,10 +7165,10 @@ index 79af803..e7427d8 100644
        pay_trust_handle_attested: 'নিবন্ধিত',
        pay_trust_handle_domain_attested: '{{domain}} দ্বারা যাচাইকৃত',
        pay_review_route_live: 'তারা অনলাইনে থাকলে সরাসরি তাদের ওয়ালেটে লাইভ পেমেন্ট',
-@@ -10130,6 +11888,195 @@ const resources = {
-   },
-   ru: {
-     translation: {
+@@ -10661,6 +12419,195 @@ const resources = {
+       paymail_pay_this_address: 'Заплатить на этот адрес',
+       paymail_arrives: 'Поступит',
+       paymail_arrives_accepted: 'Как только их кошелёк примет его',
 +      // Wave 3D: contacts (addresses, CSV, totals, key check) and activity (fee, When, stuck payments), desktop wording
 +      actcon_fee_label: "Сетевая комиссия",
 +      stuck_explain_both: "Застрял? Отправьте его снова (это тот же платёж, дважды вы не заплатите) или отмените и оставьте деньги себе.",
@@ -7394,7 +7361,7 @@ index 79af803..e7427d8 100644
        token_balances_header: 'Балансы',
        wallet_coin_switcher: 'Выберите, какую монету показывать',
        wallet_activity_empty_asset: 'Пока нет операций в {{ticker}}',
-@@ -10161,7 +12108,7 @@ const resources = {
+@@ -10692,7 +12639,7 @@ const resources = {
        pay_asset_needs_bsv_short: 'Нужны BSV на комиссию',
        pay_asset_frozen_note: '{{amount}} {{ticker}} вашего баланса заморожено и не может быть отправлено.',
        pay_asset_paused: '{{issuer}} приостановил(а) переводы {{ticker}}, поэтому сейчас отправить нельзя.',
@@ -7403,7 +7370,7 @@ index 79af803..e7427d8 100644
        pay_asset_address_status: 'Недоступно для {{ticker}}',
        pay_asset_self_unregistered:
          '{{issuer}} не зарегистрировал(а) вас для отправки {{ticker}}. Получать вы всё ещё можете.',
-@@ -10258,6 +12205,7 @@ const resources = {
+@@ -10789,6 +12736,7 @@ const resources = {
  
        cancel: 'Отмена',
        done: 'Готово',
@@ -7411,7 +7378,7 @@ index 79af803..e7427d8 100644
        discard: 'Отклонить',
        deny: 'Отклонить',
        allow: 'Разрешить',
-@@ -10572,6 +12520,9 @@ const resources = {
+@@ -11111,6 +13059,9 @@ const resources = {
        vault_pin_retries: 'Осталось попыток: {{count}}',
        vault_locked: 'Хранилище заблокировано',
        vault_retry: 'Повторить',
@@ -7421,7 +7388,7 @@ index 79af803..e7427d8 100644
        vault_cancel: 'Отмена',
        vault_dismiss: 'Закрыть',
        vault_err_wrong_key: 'Этот YubiKey не входит в ключи этого хранилища.',
-@@ -10671,6 +12622,7 @@ const resources = {
+@@ -11233,6 +13184,7 @@ const resources = {
        arc_custom_url: 'Свой URL',
        arc_apply: 'Применить',
        arc_reset_default: 'Сбросить по умолчанию',
@@ -7429,7 +7396,7 @@ index 79af803..e7427d8 100644
        arc_requires_token: 'нужен токен',
        arc_url_https_required: 'Должен быть https (или http://localhost для локального тестирования)',
        recovery_phrase: 'Ключ восстановления',
-@@ -10810,6 +12762,19 @@ const resources = {
+@@ -11372,6 +13324,19 @@ const resources = {
        wallet_balance_show_in: 'Показать в {{unit}}',
        tx_detail_block: 'Блок',
        tx_detail_block_pending: 'Ожидает блока',
@@ -7449,7 +7416,7 @@ index 79af803..e7427d8 100644
        biometric_advisory_body: 'Защитите свои активы с помощью Face ID или отпечатка пальца',
        biometric_advisory_body_degraded:
          'На этом устройстве не настроены Face ID или отпечаток пальца, поэтому ключ вашего кошелька защищён только паролем устройства.',
-@@ -10936,6 +12901,12 @@ const resources = {
+@@ -11498,6 +13463,12 @@ const resources = {
        no_connections_subtitle: 'Отсканируйте QR-код из настольного приложения для подключения кошелька',
        connections_active: 'Активные',
        connections_disconnected: 'Отключено',
@@ -7462,7 +7429,7 @@ index 79af803..e7427d8 100644
        disconnect: 'Отключить',
        reconnect: 'Переподключить',
        reconnect_failed: 'Ошибка переподключения',
-@@ -11195,6 +13166,8 @@ const resources = {
+@@ -11757,6 +13728,8 @@ const resources = {
        profile_label: 'profile{{number}}',
        profile_add: 'Добавить профиль',
        profile_switching: 'Переключение на {{profile}}…',
@@ -7471,7 +7438,7 @@ index 79af803..e7427d8 100644
        profile_switch_failed: 'Не удалось открыть {{profile}}. Проверьте подключение и попробуйте снова.',
        profile_switcher_a11y: 'Сменить профиль',
        profile_settings_scope_note: 'Настройки сети и подключения действуют только для {{profile}}.',
-@@ -11258,6 +13231,11 @@ const resources = {
+@@ -11820,6 +13793,11 @@ const resources = {
        pay_review_note_edit: 'Добавить заметку',
        pay_review_delivery_host: 'Доставка на',
        pay_trust_contact: 'Ваш контакт',
@@ -7483,10 +7450,10 @@ index 79af803..e7427d8 100644
        pay_trust_handle_attested: 'Зарегистрирован',
        pay_trust_handle_domain_attested: 'Подтверждено {{domain}}',
        pay_review_route_live: 'Платёж напрямую в кошелёк получателя, когда он в сети',
-@@ -11405,6 +13383,195 @@ const resources = {
-   },
-   id: {
-     translation: {
+@@ -12001,6 +13979,195 @@ const resources = {
+       paymail_pay_this_address: 'Bayar alamat ini',
+       paymail_arrives: 'Tiba',
+       paymail_arrives_accepted: 'Segera setelah dompet mereka menerimanya',
 +      // Wave 3D: contacts (addresses, CSV, totals, key check) and activity (fee, When, stuck payments), desktop wording
 +      actcon_fee_label: "Biaya jaringan",
 +      stuck_explain_both: "Macet? Kirim lagi (ini pembayaran yang sama, jadi tidak akan terbayar dua kali), atau batalkan dan simpan uangnya.",
@@ -7679,7 +7646,7 @@ index 79af803..e7427d8 100644
        token_balances_header: 'Saldo',
        wallet_coin_switcher: 'Pilih koin yang ditampilkan',
        wallet_activity_empty_asset: 'Belum ada aktivitas {{ticker}}',
-@@ -11436,7 +13603,7 @@ const resources = {
+@@ -12032,7 +14199,7 @@ const resources = {
        pay_asset_frozen_note: '{{amount}} {{ticker}} dari saldo Anda dibekukan dan tidak bisa dikirim.',
        pay_asset_paused: '{{issuer}} menjeda transfer {{ticker}}, jadi ini belum bisa dikirim.',
        pay_asset_no_address:
@@ -7688,7 +7655,7 @@ index 79af803..e7427d8 100644
        pay_asset_address_status: 'Tidak tersedia untuk {{ticker}}',
        pay_asset_self_unregistered:
          '{{issuer}} belum mendaftarkan Anda untuk mengirim {{ticker}}. Anda tetap bisa menerimanya.',
-@@ -11531,6 +13698,7 @@ const resources = {
+@@ -12127,6 +14294,7 @@ const resources = {
  
        cancel: 'Batal',
        done: 'Selesai',
@@ -7696,7 +7663,7 @@ index 79af803..e7427d8 100644
        discard: 'Buang',
        deny: 'Tolak',
        allow: 'Izinkan',
-@@ -11847,6 +14015,9 @@ const resources = {
+@@ -12451,6 +14619,9 @@ const resources = {
        vault_pin_retries: '{{count}} percobaan tersisa',
        vault_locked: 'Brankas terkunci',
        vault_retry: 'Coba lagi',
@@ -7706,7 +7673,7 @@ index 79af803..e7427d8 100644
        vault_cancel: 'Batal',
        vault_dismiss: 'Tutup',
        vault_err_wrong_key: 'YubiKey ini bukan salah satu kunci brankas ini.',
-@@ -11943,6 +14114,7 @@ const resources = {
+@@ -12569,6 +14740,7 @@ const resources = {
        arc_custom_url: 'URL Khusus',
        arc_apply: 'Terapkan',
        arc_reset_default: 'Kembalikan ke Bawaan',
@@ -7714,7 +7681,7 @@ index 79af803..e7427d8 100644
        arc_requires_token: 'perlu token',
        arc_url_https_required: 'Harus https (atau http://localhost untuk pengujian lokal)',
        recovery_phrase: 'Kunci Pemulihan',
-@@ -12082,6 +14254,19 @@ const resources = {
+@@ -12708,6 +14880,19 @@ const resources = {
        wallet_balance_show_in: 'Tampilkan dalam {{unit}}',
        tx_detail_block: 'Blok',
        tx_detail_block_pending: 'Menunggu blok',
@@ -7734,7 +7701,7 @@ index 79af803..e7427d8 100644
        biometric_advisory_body: 'Lindungi aset Anda dengan Face ID atau sidik jari Anda',
        biometric_advisory_body_degraded:
          'Perangkat ini belum mengatur Face ID atau sidik jari, jadi kunci dompet Anda hanya dilindungi oleh kode sandi perangkat.',
-@@ -12208,6 +14393,12 @@ const resources = {
+@@ -12834,6 +15019,12 @@ const resources = {
        no_connections_subtitle: 'Pindai kode QR dari aplikasi desktop untuk menghubungkan dompet Anda',
        connections_active: 'Aktif',
        connections_disconnected: 'Terputus',
@@ -7747,7 +7714,7 @@ index 79af803..e7427d8 100644
        disconnect: 'Putuskan',
        reconnect: 'Hubungkan Kembali',
        reconnect_failed: 'Gagal Menghubungkan Kembali',
-@@ -12226,7 +14417,7 @@ const resources = {
+@@ -12852,7 +15043,7 @@ const resources = {
        payments: 'Pembayaran',
        pay: 'Bayar',
        pay_direction_pay: 'Bayar',
@@ -7756,7 +7723,7 @@ index 79af803..e7427d8 100644
        pay_cell_nearby_pay: 'Seseorang di dekat Anda',
        pay_cell_nearby_pay_sub: 'Pindai kodenya',
        pay_cell_handle_pay: 'Seseorang dari jauh',
-@@ -12459,17 +14650,19 @@ const resources = {
+@@ -13085,17 +15276,19 @@ const resources = {
        contact_handle_caption: 'Handle terdaftar mereka · hanya mereka yang bisa mengubahnya',
        contact_new_title: 'Kontak Baru',
        contact_save: 'Simpan',
@@ -7779,7 +7746,7 @@ index 79af803..e7427d8 100644
        profile_switch_failed: 'Tidak dapat membuka {{profile}}. Periksa koneksi Anda dan coba lagi.',
        profile_switcher_a11y: 'Ganti profil',
        profile_settings_scope_note: 'Pengaturan jaringan dan koneksi hanya berlaku untuk {{profile}}.',
-@@ -12533,6 +14726,11 @@ const resources = {
+@@ -13159,6 +15352,11 @@ const resources = {
        pay_review_note_edit: 'Tambahkan catatan',
        pay_review_delivery_host: 'Mengirim ke',
        pay_trust_contact: 'Kontak Anda',
@@ -7791,7 +7758,7 @@ index 79af803..e7427d8 100644
        pay_trust_handle_attested: 'Terdaftar',
        pay_trust_handle_domain_attested: 'Diverifikasi oleh {{domain}}',
        pay_review_route_live: 'Bayar langsung ke dompetnya saat dia sedang online',
-@@ -12546,13 +14744,13 @@ const resources = {
+@@ -13172,13 +15370,13 @@ const resources = {
        contact_name_section: 'Nama Anda untuk mereka',
        contact_name_hint: 'Hanya Anda yang melihatnya. Tidak mengubah sebutan mereka untuk diri sendiri.',
        contact_new_name_hint: 'Hanya Anda yang melihatnya. Disimpan di perangkat ini.',
@@ -7808,10 +7775,10 @@ index 79af803..e7427d8 100644
        profile_show_qr: 'Tampilkan sebagai QR',
        profile_show_qr_hint: 'Biarkan seseorang memindai Anda untuk mendapatkan profil Anda',
        profile_qr_callout:
-@@ -12682,6 +14880,195 @@ const resources = {
-   },
-   ja: {
-     translation: {
+@@ -13342,6 +15540,195 @@ const resources = {
+       paymail_pay_this_address: 'このアドレスに支払う',
+       paymail_arrives: '着金',
+       paymail_arrives_accepted: '相手のウォレットが受け付け次第',
 +      // Wave 3D: contacts (addresses, CSV, totals, key check) and activity (fee, When, stuck payments), desktop wording
 +      actcon_fee_label: "ネットワーク手数料",
 +      stuck_explain_both: "止まっていますか？もう一度送るか（同じ支払いなので二重には払いません）、取り消してお金を手元に残せます。",
@@ -8004,7 +7971,7 @@ index 79af803..e7427d8 100644
        token_balances_header: '残高',
        wallet_coin_switcher: '表示するコインを選択',
        wallet_activity_empty_asset: '{{ticker}} の履歴はまだありません',
-@@ -12713,7 +15100,7 @@ const resources = {
+@@ -13373,7 +15760,7 @@ const resources = {
        pay_asset_needs_bsv_short: '手数料用の BSV が必要',
        pay_asset_frozen_note: '残高のうち {{amount}} {{ticker}} は凍結されており送金できません。',
        pay_asset_paused: '{{issuer}} が {{ticker}} の送金を停止しているため、現在は送れません。',
@@ -8013,7 +7980,7 @@ index 79af803..e7427d8 100644
        pay_asset_address_status: '{{ticker}} では利用できません',
        pay_asset_self_unregistered:
          '{{issuer}} はあなたを {{ticker}} の送金者として登録していません。受け取りは引き続き可能です。',
-@@ -12807,6 +15194,7 @@ const resources = {
+@@ -13467,6 +15854,7 @@ const resources = {
        // General actions
        cancel: 'キャンセル',
        done: '完了',
@@ -8021,7 +7988,7 @@ index 79af803..e7427d8 100644
        discard: '破棄',
        deny: '拒否',
        allow: '許可',
-@@ -13121,6 +15509,9 @@ const resources = {
+@@ -13790,6 +16178,9 @@ const resources = {
        vault_pin_retries: '残り {{count}} 回',
        vault_locked: '保管庫がロックされています',
        vault_retry: '再試行',
@@ -8031,7 +7998,7 @@ index 79af803..e7427d8 100644
        vault_cancel: 'キャンセル',
        vault_dismiss: '閉じる',
        vault_err_wrong_key: 'この YubiKey はこの保管庫の鍵ではありません。',
-@@ -13218,6 +15609,7 @@ const resources = {
+@@ -13912,6 +16303,7 @@ const resources = {
        arc_custom_url: 'カスタム URL',
        arc_apply: '適用',
        arc_reset_default: 'デフォルトに戻す',
@@ -8039,7 +8006,7 @@ index 79af803..e7427d8 100644
        arc_requires_token: 'トークンが必要',
        arc_url_https_required: 'https である必要があります（ローカルテストは http://localhost 可）',
        recovery_phrase: 'リカバリーキー',
-@@ -13227,7 +15619,7 @@ const resources = {
+@@ -13921,7 +16313,7 @@ const resources = {
        testnet: 'テストネット',
        teratest: 'テラテスト',
        scaletest: 'スケーリング・テラテスト',
@@ -8048,7 +8015,7 @@ index 79af803..e7427d8 100644
        transactions: '取引',
  
        // Transactions screen
-@@ -13298,7 +15690,7 @@ const resources = {
+@@ -13992,7 +16384,7 @@ const resources = {
        retry: '再試行',
        retry_failed: '再試行に失敗しました',
        dismiss: '閉じる',
@@ -8057,7 +8024,7 @@ index 79af803..e7427d8 100644
        valid_bsv_address: '有効なBSVアドレスが入力されました',
        searching: '検索中...',
        unknown: '不明',
-@@ -13311,7 +15703,7 @@ const resources = {
+@@ -14005,7 +16397,7 @@ const resources = {
        enter_valid_url: '有効なURLを入力してください',
        checking_connection: '接続を確認中...',
        connection_failed: '接続に失敗しました',
@@ -8066,7 +8033,7 @@ index 79af803..e7427d8 100644
  
        // Local Payments screen
  
-@@ -13363,6 +15755,19 @@ const resources = {
+@@ -14057,6 +16449,19 @@ const resources = {
        wallet_balance_show_in: '{{unit}} で表示',
        tx_detail_block: 'ブロック',
        tx_detail_block_pending: 'ブロック待ち',
@@ -8086,7 +8053,7 @@ index 79af803..e7427d8 100644
        biometric_advisory_body: 'Face ID または指紋で資産を保護します',
        biometric_advisory_body_degraded:
          'このデバイスにはFace IDや指紋認証が設定されていないため、ウォレットの鍵は端末のパスコードのみで保護されます。',
-@@ -13495,6 +15900,12 @@ const resources = {
+@@ -14189,6 +16594,12 @@ const resources = {
        no_connections_subtitle: 'デスクトップアプリのQRコードをスキャンしてウォレットを接続してください',
        connections_active: 'アクティブ',
        connections_disconnected: '切断済み',
@@ -8099,7 +8066,7 @@ index 79af803..e7427d8 100644
        disconnect: '切断',
        reconnect: '再接続',
        reconnect_failed: '再接続に失敗しました',
-@@ -13739,17 +16150,19 @@ const resources = {
+@@ -14433,17 +16844,19 @@ const resources = {
        contact_handle_caption: '相手の登録済みハンドル · 変更できるのは本人のみです',
        contact_new_title: '新しい連絡先',
        contact_save: '保存',
@@ -8122,7 +8089,7 @@ index 79af803..e7427d8 100644
        profile_switch_failed: '{{profile}} を開けませんでした。接続を確認して、もう一度お試しください。',
        profile_switcher_a11y: 'プロフィールを切り替え',
        profile_settings_scope_note: 'ネットワークと接続の設定は {{profile}} にのみ適用されます。',
-@@ -13813,6 +16226,10 @@ const resources = {
+@@ -14507,6 +16920,10 @@ const resources = {
        pay_review_note_edit: 'メモを追加',
        pay_review_delivery_host: '配信先',
        pay_trust_contact: 'あなたの連絡先',
@@ -8133,7 +8100,7 @@ index 79af803..e7427d8 100644
        pay_trust_handle_attested: '登録済み',
        pay_trust_handle_domain_attested: '{{domain}} により確認済み',
        pay_review_route_live: '相手がオンラインなら、ウォレットへ直接ライブで支払います',
-@@ -13826,13 +16243,13 @@ const resources = {
+@@ -14520,13 +16937,13 @@ const resources = {
        contact_name_section: 'あなたがつける名前',
        contact_name_hint: 'あなたにだけ表示されます。相手の自称は変わりません。',
        contact_new_name_hint: 'あなたにだけ表示されます。この端末に保存されます。',
@@ -8150,10 +8117,10 @@ index 79af803..e7427d8 100644
        profile_show_qr: 'QRで表示',
        profile_show_qr_hint: '誰かにスキャンしてもらい、あなたのプロフィールを渡します',
        profile_qr_callout:
-@@ -13955,6 +16372,195 @@ const resources = {
-   },
-   pl: {
-     translation: {
+@@ -14682,6 +17099,195 @@ const resources = {
+       paymail_pay_this_address: 'Zapłać na ten adres',
+       paymail_arrives: 'Dociera',
+       paymail_arrives_accepted: 'Gdy tylko ich portfel ją przyjmie',
 +      // Wave 3D: contacts (addresses, CSV, totals, key check) and activity (fee, When, stuck payments), desktop wording
 +      actcon_fee_label: "Opłata sieciowa",
 +      stuck_explain_both: "Utknęła? Wyślij ją ponownie (to ta sama płatność, więc nie zapłacisz dwa razy) albo anuluj i zatrzymaj pieniądze.",
@@ -8346,7 +8313,7 @@ index 79af803..e7427d8 100644
        token_balances_header: 'Salda',
        wallet_coin_switcher: 'Wybierz, którą monetę pokazać',
        wallet_activity_empty_asset: 'Brak aktywności {{ticker}}',
-@@ -13986,7 +16592,7 @@ const resources = {
+@@ -14713,7 +17319,7 @@ const resources = {
        pay_asset_needs_bsv_short: 'Potrzebne BSV na opłatę',
        pay_asset_frozen_note: '{{amount}} {{ticker}} Twojego salda jest zamrożone i nie można go wysłać.',
        pay_asset_paused: '{{issuer}} wstrzymał transfery {{ticker}}, więc teraz nie można tego wysłać.',
@@ -8355,7 +8322,7 @@ index 79af803..e7427d8 100644
        pay_asset_address_status: 'Niedostępne dla {{ticker}}',
        pay_asset_self_unregistered:
          '{{issuer}} nie zarejestrował Cię do wysyłania {{ticker}}. Nadal możesz w nim otrzymywać płatności.',
-@@ -14085,6 +16691,7 @@ const resources = {
+@@ -14812,6 +17418,7 @@ const resources = {
        // General actions
        cancel: 'Anuluj',
        done: 'Gotowe',
@@ -8363,7 +8330,7 @@ index 79af803..e7427d8 100644
        discard: 'Odrzuć',
        deny: 'Odmów',
        allow: 'Zezwól',
-@@ -14400,6 +17007,9 @@ const resources = {
+@@ -15135,6 +17742,9 @@ const resources = {
        vault_pin_retries: 'Pozostało prób: {{count}}',
        vault_locked: 'Sejf zablokowany',
        vault_retry: 'Spróbuj ponownie',
@@ -8373,7 +8340,7 @@ index 79af803..e7427d8 100644
        vault_cancel: 'Anuluj',
        vault_dismiss: 'Zamknij',
        vault_err_wrong_key: 'Ten klucz YubiKey nie jest jednym z kluczy tego sejfu.',
-@@ -14499,6 +17109,7 @@ const resources = {
+@@ -15257,6 +17867,7 @@ const resources = {
        arc_custom_url: 'Własny adres URL',
        arc_apply: 'Zastosuj',
        arc_reset_default: 'Przywróć domyślne',
@@ -8381,7 +8348,7 @@ index 79af803..e7427d8 100644
        arc_requires_token: 'wymaga tokenu',
        arc_url_https_required: 'Musi być https (lub http://localhost do testów lokalnych)',
        recovery_phrase: 'Klucz odzyskiwania',
-@@ -14645,6 +17256,19 @@ const resources = {
+@@ -15403,6 +18014,19 @@ const resources = {
        wallet_balance_show_in: 'Pokaż w {{unit}}',
        tx_detail_block: 'Blok',
        tx_detail_block_pending: 'Oczekuje na blok',
@@ -8401,7 +8368,7 @@ index 79af803..e7427d8 100644
        biometric_advisory_body: 'Chroń swoje aktywa za pomocą Face ID lub odcisku palca',
        biometric_advisory_body_degraded:
          'To urządzenie nie ma skonfigurowanego Face ID ani odcisku palca, więc klucz Twojego portfela jest chroniony tylko kodem dostępu urządzenia.',
-@@ -14777,6 +17401,12 @@ const resources = {
+@@ -15535,6 +18159,12 @@ const resources = {
        no_connections_subtitle: 'Zeskanuj kod QR z aplikacji desktopowej, aby połączyć portfel',
        connections_active: 'Aktywne',
        connections_disconnected: 'Rozłączone',
@@ -8414,7 +8381,7 @@ index 79af803..e7427d8 100644
        disconnect: 'Rozłącz',
        reconnect: 'Połącz ponownie',
        reconnect_failed: 'Ponowne połączenie nie powiodło się',
-@@ -14795,7 +17425,7 @@ const resources = {
+@@ -15553,7 +18183,7 @@ const resources = {
        payments: 'Płatności',
        pay: 'Płatność',
        pay_direction_pay: 'Zapłać',
@@ -8423,7 +8390,7 @@ index 79af803..e7427d8 100644
        pay_cell_nearby_pay: 'Ktoś w pobliżu',
        pay_cell_nearby_pay_sub: 'Zeskanuj jego kod',
        pay_cell_handle_pay: 'Ktoś zdalnie',
-@@ -15041,6 +17671,8 @@ const resources = {
+@@ -15799,6 +18429,8 @@ const resources = {
        profile_label: 'profile{{number}}',
        profile_add: 'Dodaj profil',
        profile_switching: 'Przełączanie na {{profile}}…',
@@ -8432,7 +8399,7 @@ index 79af803..e7427d8 100644
        profile_switch_failed: 'Nie udało się otworzyć {{profile}}. Sprawdź połączenie i spróbuj ponownie.',
        profile_switcher_a11y: 'Przełącz profil',
        profile_settings_scope_note: 'Ustawienia sieci i połączeń dotyczą tylko {{profile}}.',
-@@ -15104,6 +17736,11 @@ const resources = {
+@@ -15862,6 +18494,11 @@ const resources = {
        pay_review_note_edit: 'Dodaj notatkę',
        pay_review_delivery_host: 'Dostarczanie do',
        pay_trust_contact: 'Twój kontakt',
@@ -8445,10 +8412,10 @@ index 79af803..e7427d8 100644
        pay_trust_handle_domain_attested: 'Zweryfikowane przez {{domain}}',
        pay_review_route_live: 'Płatność na żywo, prosto do portfela odbiorcy, gdy jest online',
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/core/index.ts b/node_modules/@bsv/expo-wallet-toolbox/core/index.ts
-index c931470..7575a8e 100644
+index 44aeff7..83bd645 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/core/index.ts
 +++ b/node_modules/@bsv/expo-wallet-toolbox/core/index.ts
-@@ -18,9 +18,17 @@ export {
+@@ -19,9 +19,17 @@ export {
    subscribeProfiles,
    useActiveProfileIndex,
    useProfiles,
@@ -8466,7 +8433,7 @@ index c931470..7575a8e 100644
  export { profileLabel } from './profiles/profileLabel'
  export type { RemovalBlocker } from './profiles/assertProfileEmpty'
  export type { ProfileRemovalCheck, RemoveProfileResult, RemoveRefusal } from './profiles/removeProfile'
-@@ -504,6 +512,7 @@ export * from './services/vault/walletKind'
+@@ -542,6 +550,7 @@ export { forgetVaultPqcSetup } from './services/vaultPqc/forget'
  // expo-audio the same way.
  export { default as connectionStore } from './stores/ConnectionStore'
  export { revokeConnection } from './services/revokeConnection'
@@ -8474,7 +8441,7 @@ index c931470..7575a8e 100644
  export type { Connection } from './stores/ConnectionStore'
  export * from './context/WalletConnectionContext'
  export * from './context/VaultContext'
-@@ -532,7 +541,8 @@ export {
+@@ -570,7 +579,8 @@ export {
    WalletContext,
    WalletManagersContext,
    useWalletManagers,
@@ -11966,37 +11933,6 @@ index 0000000..1073f88
 +  forgetTxNotes()
 +  listeners.clear()
 +}
-diff --git a/node_modules/@bsv/expo-wallet-toolbox/core/storage/StorageExpoSQLite.ts b/node_modules/@bsv/expo-wallet-toolbox/core/storage/StorageExpoSQLite.ts
-index 42e8c7a..c4728df 100644
---- a/node_modules/@bsv/expo-wallet-toolbox/core/storage/StorageExpoSQLite.ts
-+++ b/node_modules/@bsv/expo-wallet-toolbox/core/storage/StorageExpoSQLite.ts
-@@ -153,8 +153,8 @@ export class StorageExpoSQLite extends StorageProvider {
-    * Vault's `admin vault`), or unbasketed and created by a transaction labelled
-    * `vault` or with another originator's admin labels, which still covers a
-    * Vault output relinquished by "forget unreachable deposits" — can be named
--   * as an input only by the app's own admin originator, which the patched
--   * Wallet.createAction records as `__bsvVaultAdminAuthorized`. A site may
-+   * as an input only by the app's own admin originator, which Wallet.createAction
-+   * records as `isAdminOriginator`. A site may
-    * name an unbasketed output of its own earlier action (see
-    * actionOriginatorLabel). Running inside createAction, this also covers a
-    * caller that reaches the wallet without going through guardVaultAccess.
-@@ -162,11 +162,11 @@ export class StorageExpoSQLite extends StorageProvider {
-    * The locking script does not decide: an app may hold and spend R1C outputs
-    * of its own.
-    */
--  async validateResolvedActionInput(
--    vargs: { __bsvVaultAdminAuthorized?: boolean; labels?: unknown },
-+  validateResolvedActionInput = async (
-+    vargs: { isAdminOriginator?: boolean; labels?: unknown },
-     input: { output?: { outputId?: number } }
--  ): Promise<void> {
--    if (vargs.__bsvVaultAdminAuthorized === true) return
-+  ): Promise<void> => {
-+    if (vargs.isAdminOriginator === true) return
-     const outputId = input.output?.outputId
-     if (outputId == null) return
-     if (await isAdminOutput(this.getDB(), outputId, this.actionOriginatorLabel(vargs.labels))) {
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/core/storage/methods/listOutputsSql.ts b/node_modules/@bsv/expo-wallet-toolbox/core/storage/methods/listOutputsSql.ts
 index fe41c20..155ad64 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/core/storage/methods/listOutputsSql.ts
@@ -13262,10 +13198,10 @@ index 0000000..9170fe4
 +  help: { ...typography.footnote }
 +})
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/AddressReceive.tsx b/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/AddressReceive.tsx
-index 219f310..a98e4a2 100644
+index df9d601..5bbe00b 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/AddressReceive.tsx
 +++ b/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/AddressReceive.tsx
-@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next'
+@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next'
  import { formatDistanceToNow } from 'date-fns'
  
  import ReceivedOverlay from './PaymentSuccessOverlay'
@@ -13273,7 +13209,7 @@ index 219f310..a98e4a2 100644
  import AmountDisplay from '../wallet/AmountDisplay'
  import { showToast } from '../ui/Toast'
  import {
-@@ -360,7 +361,7 @@ export default function AddressReceive({
+@@ -381,7 +382,7 @@ export default function AddressReceive({
                    <AmountDisplay>{processed.reduce((sum, tx) => sum + tx.satoshis, 0)}</AmountDisplay>
                  </Text>
                </View>
@@ -13282,7 +13218,7 @@ index 219f310..a98e4a2 100644
                  {processed.map((tx, i) => (
                    <View
                      key={tx.txid}
-@@ -433,17 +434,14 @@ export default function AddressReceive({
+@@ -456,17 +457,14 @@ export default function AddressReceive({
                    />
                  </TouchableOpacity>
                </View>
@@ -13307,7 +13243,7 @@ index 219f310..a98e4a2 100644
              </View>
            )}
          </>
-@@ -492,7 +490,7 @@ const styles = StyleSheet.create({
+@@ -515,7 +513,7 @@ const styles = StyleSheet.create({
    },
    totalLabel: { ...typography.subhead },
    totalValue: { ...typography.headline, fontWeight: '700' },
@@ -13316,7 +13252,7 @@ index 219f310..a98e4a2 100644
    logRow: {
      flexDirection: 'row',
      alignItems: 'center',
-@@ -515,13 +513,5 @@ const styles = StyleSheet.create({
+@@ -538,13 +536,5 @@ const styles = StyleSheet.create({
      minWidth: 100,
      textAlign: 'center',
      letterSpacing: 0.3
@@ -14794,7 +14730,7 @@ index 9ec9241..bfdfc48 100644
 +  saveContact: { marginTop: spacing.xs }
  })
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/RecipientField.tsx b/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/RecipientField.tsx
-index 789a5c0..8bdb2f8 100644
+index 4a7e61f..ee589f8 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/RecipientField.tsx
 +++ b/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/RecipientField.tsx
 @@ -41,6 +41,8 @@ export interface RecipientRow extends DisplayableIdentity {
@@ -14806,10 +14742,10 @@ index 789a5c0..8bdb2f8 100644
  }
  
  interface RecipientFieldProps {
-@@ -81,6 +83,14 @@ interface RecipientFieldProps {
-    * itself — this component only draws the label they ask for.
-    */
-   readonly recentLabel?: string
+@@ -89,6 +91,14 @@ interface RecipientFieldProps {
+   readonly paymailCheck?: PaymailCheck
+   /** Shown as "Try again" when the check could not reach the domain. */
+   readonly onRetryPaymailCheck?: () => void
 +  /**
 +   * What the caller knows about this recipient from the wallet's own history
 +   * (core/services/recipientCheck): a quiet 'info' line for someone never paid
@@ -14821,12 +14757,12 @@ index 789a5c0..8bdb2f8 100644
  }
  
  export default function RecipientField({
-@@ -98,10 +108,29 @@ export default function RecipientField({
-   onOpenScanner,
-   assetTicker,
+@@ -108,10 +118,29 @@ export default function RecipientField({
    statusOverride,
--  recentLabel
-+  recentLabel,
+   recentLabel,
+   paymailCheck,
+-  onRetryPaymailCheck
++  onRetryPaymailCheck,
 +  recipientHint
  }: RecipientFieldProps) {
    const Ionicons = loadIonicons()
@@ -14850,9 +14786,9 @@ index 789a5c0..8bdb2f8 100644
 +    </View>
 +  ) : null
    /** An address typed while a token is selected: refused, but not erased. */
-   const addressRefused = !!assetTicker && (target?.kind === 'address' || inlineError === 'invalid_bsv_address')
-   if (selectedIdentity) {
-@@ -109,30 +138,33 @@ export default function RecipientField({
+   const addressRefused =
+     !!assetTicker && (target?.kind === 'address' || target?.kind === 'paymail' || inlineError === 'invalid_bsv_address')
+@@ -123,30 +152,33 @@ export default function RecipientField({
        ? undefined
        : FadeInDown.springify().stiffness(springs.snappy.stiffness).damping(springs.snappy.damping)
      return (
@@ -14910,15 +14846,15 @@ index 789a5c0..8bdb2f8 100644
      )
    }
    const showDropdown = (isSearching || searchResults.length > 0) && !target && !inlineError
-@@ -145,11 +177,12 @@ export default function RecipientField({
-         ? colors.error
-         : target
-           ? colors.success
--          : colors.separator
--  const borderWidth = addressRefused || statusOverride || inlineError || target ? 1 : StyleSheet.hairlineWidth
-+          : 'transparent'
-+  // a filled field; only a status (found, refused, error) draws an edge, in its colour
-+  const borderWidth = addressRefused || statusOverride || inlineError || target ? 1 : 0
+@@ -161,12 +193,12 @@ export default function RecipientField({
+           ? colors.error
+           : target
+             ? colors.success
+-            : colors.separator
++            : 'transparent'
+   const borderWidth =
+-    addressRefused || statusOverride || paymailCopyKey || inlineError || target ? 1 : StyleSheet.hairlineWidth
++    addressRefused || statusOverride || paymailCopyKey || inlineError || target ? 1 : 0
    return (
      <>
 -      <View style={[styles.inputRow, { backgroundColor: colors.backgroundSecondary, borderColor, borderWidth }]}>
@@ -14926,8 +14862,8 @@ index 789a5c0..8bdb2f8 100644
          <TextInput
            value={inputText}
            onChangeText={onChangeText}
-@@ -194,12 +227,13 @@ export default function RecipientField({
-           <Text style={[styles.statusText, { color: colors.success }]}>{t('valid_bsv_address')}</Text>
+@@ -231,12 +263,13 @@ export default function RecipientField({
+           )}
          </View>
        ) : null}
 +      {target && !inlineError && !addressRefused && hintRow}
@@ -14942,7 +14878,7 @@ index 789a5c0..8bdb2f8 100644
            )}
            {searchResults.map((identity, idx) => (
              <TouchableOpacity
-@@ -216,6 +250,7 @@ export default function RecipientField({
+@@ -253,6 +286,7 @@ export default function RecipientField({
                <View style={styles.searchAvatar}>
                  <ContactSigil
                    identityKey={identity.identityKey}
@@ -14950,9 +14886,9 @@ index 789a5c0..8bdb2f8 100644
                    avatarUrl={identity.avatarURL || undefined}
                    size={32}
                    radius={16}
-@@ -286,11 +321,12 @@ const styles = StyleSheet.create({
-     ...typography.caption1,
-     fontWeight: '500'
+@@ -326,11 +360,12 @@ const styles = StyleSheet.create({
+   flexText: {
+     flex: 1
    },
 +  // may run to two lines (a lookalike names who it imitates)
 +  hintText: { flexShrink: 1 },
@@ -14965,7 +14901,7 @@ index 789a5c0..8bdb2f8 100644
      marginTop: spacing.sm,
      overflow: 'hidden'
    },
-@@ -304,15 +340,7 @@ const styles = StyleSheet.create({
+@@ -344,15 +379,7 @@ const styles = StyleSheet.create({
    searchLoadingText: {
      ...typography.subhead
    },
@@ -14982,7 +14918,7 @@ index 789a5c0..8bdb2f8 100644
    searchResultRow: {
      flexDirection: 'row',
      alignItems: 'center',
-@@ -350,7 +378,6 @@ const styles = StyleSheet.create({
+@@ -390,7 +417,6 @@ const styles = StyleSheet.create({
      flexDirection: 'row',
      alignItems: 'center',
      borderRadius: radii.md,
@@ -15254,7 +15190,7 @@ index 552ea8a..4e1fb75 100644
      marginBottom: spacing.lg
    },
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/UniversalSend.tsx b/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/UniversalSend.tsx
-index d420c80..ad4d4bb 100644
+index ce2a5cd..067dff5 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/UniversalSend.tsx
 +++ b/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/UniversalSend.tsx
 @@ -17,7 +17,7 @@
@@ -15266,17 +15202,18 @@ index d420c80..ad4d4bb 100644
  import { useTranslation } from 'react-i18next'
  
  import QRScanner from '../QRScanner'
-@@ -31,8 +31,8 @@ import type { PayOutcome } from '../../../core/directpay/types'
+@@ -31,8 +31,9 @@ import type { PayOutcome } from '../../../core/directpay/types'
  import { userFacingPayError } from '../../../core/pay/userError'
  import { postE2eBroadcast } from '../../../core/e2e/broadcaster'
  import { isE2eBuild } from '../../../core/e2e/mode'
 -import PressableScale from '../ui/PressableScale'
  import { showToast } from '../ui/Toast'
 +import { confirmPaymentAuth } from '../ui/paymentAuthGate'
++import { isTrustedRecipient, useWalletPreferences } from '../../../core/permissions/walletPreferences'
  import { ConsequenceNote, PayAmountField, PayCta, PayField } from './PayForm'
  import PaymentSuccessOverlay from './PaymentSuccessOverlay'
  import ResultBanner from './ResultBanner'
-@@ -44,11 +44,22 @@ import { useRecipientInput, type RecipientTarget, type PeerPayRequest } from './
+@@ -44,11 +45,22 @@ import { useRecipientInput, type RecipientTarget, type PeerPayRequest } from './
  import { tokenSendCopy, tokenThrowCopy, type TokenSendCopy } from './tokenSendCopy'
  import { useAssetStatus, useMandala } from '../../hooks/useMandala'
  import { useSpendableBalance } from '../../hooks/useSpendableBalance'
@@ -15297,9 +15234,9 @@ index d420c80..ad4d4bb 100644
 +  type RecipientRef
 +} from '../../../core/services/recipientCheck'
  import { createHandleRegistryClient } from '../../../core/identity/handleRegistry/client'
- import { createRegistryResolver } from '../../../core/identity/handleRegistry/resolver'
- import { cancelPaymailPayment, retryPaymailDelivery } from '../../../core/pay/rails/paymail'
-@@ -60,7 +71,6 @@ import {
+ import { cancelPaymailPayment, retryPaymailDelivery, sendViaPaymail } from '../../../core/pay/rails/paymail'
+ import { paymailFailureOutcome, recipientSearchRoute } from '../../../core/pay/paymail/recipient'
+@@ -59,7 +71,6 @@ import {
    spacing,
    typography,
    radii,
@@ -15307,7 +15244,7 @@ index d420c80..ad4d4bb 100644
    formatSatoshisAsBsvDecimal,
    useWallet,
    useWalletManagers,
-@@ -86,6 +96,15 @@ import {
+@@ -85,6 +96,15 @@ import {
    makeListPeerPayAction
  } from '@bsv/expo-wallet-toolbox'
  import type { DismissTarget } from '../../dismissTarget'
@@ -15323,7 +15260,7 @@ index d420c80..ad4d4bb 100644
  
  /**
   * @expo/vector-icons' index barrel re-exports every icon set (AntDesign,
-@@ -169,7 +188,7 @@ function OutgoingSection({
+@@ -168,7 +188,7 @@ function OutgoingSection({
  
    return (
      <PayField labelKey="outgoing_payments">
@@ -15332,7 +15269,7 @@ index d420c80..ad4d4bb 100644
          {entries.map((entry, idx) => {
            const isRetrying = retryingId === entry.id
            const isLast = idx === entries.length - 1
-@@ -215,36 +234,28 @@ function OutgoingSection({
+@@ -214,34 +234,28 @@ function OutgoingSection({
                        : t('payment_not_delivered')}
                  </Text>
  
@@ -15374,16 +15311,14 @@ index d420c80..ad4d4bb 100644
 -                          <Text style={[styles.outgoingRetryText, { color: colors.accent }]}>{t('resending')}</Text>
 -                        </View>
 -                      ) : (
--                        <Text style={[styles.outgoingRetryText, { color: colors.accent }]}>
--                          {t('retry')}
--                        </Text>
+-                        <Text style={[styles.outgoingRetryText, { color: colors.accent }]}>{t('retry')}</Text>
 -                      )}
 -                    </PressableScale>
 +                    />
                    </View>
                  )}
                </View>
-@@ -267,8 +278,8 @@ export interface UniversalSendHandle {
+@@ -264,8 +278,8 @@ export interface UniversalSendHandle {
  }
  
  export interface UniversalSendProps {
@@ -15394,7 +15329,7 @@ index d420c80..ad4d4bb 100644
    /** Prefilled amount in satoshis from a peerpay link or `?sats=`. */
    initialSats?: number
    /**
-@@ -296,6 +307,13 @@ export interface UniversalSendProps {
+@@ -293,6 +307,13 @@ export interface UniversalSendProps {
    dismissTo?: DismissTarget
    /** Which of the three steps is on screen — the host names its header by it. */
    onStepChange?: (step: PayStep) => void
@@ -15408,7 +15343,7 @@ index d420c80..ad4d4bb 100644
  }
  
  /**
-@@ -326,7 +344,8 @@ function UniversalSendInner(
+@@ -323,7 +344,8 @@ function UniversalSendInner(
      selectedAssetId,
      onSelectAsset,
      dismissTo = '/',
@@ -15418,7 +15353,7 @@ index d420c80..ad4d4bb 100644
    }: UniversalSendProps,
    ref: React.ForwardedRef<UniversalSendHandle>
  ) {
-@@ -344,16 +363,18 @@ function UniversalSendInner(
+@@ -341,16 +363,18 @@ function UniversalSendInner(
    // in) starts on 'amount' — the identity is already decided. Everything
    // else about this form is unchanged; `step` only decides which of the
    // sections below is on screen.
@@ -15432,7 +15367,7 @@ index d420c80..ad4d4bb 100644
 -    if (initialTarget) setStep('amount')
 -  }, [initialTarget?.identityKey])
 +    if (initialTarget) setStep(paymentRequest ? 'review' : 'amount')
-+  }, [initialTarget?.kind === 'address' ? initialTarget.address : initialTarget?.identityKey, paymentRequest?.messageId])
++  }, [initialTarget?.kind === 'address' ? initialTarget.address : initialTarget?.kind === 'paymail' ? initialTarget.paymail : initialTarget?.identityKey, paymentRequest?.messageId])
    const contactsStore = useContactsStore()
    const [contactMatches, setContactMatches] = useState<ContactRow[]>([])
 +  /** Saved BSV addresses matching what's typed (desktop's address contacts). */
@@ -15440,7 +15375,7 @@ index d420c80..ad4d4bb 100644
    const [registryMatches, setRegistryMatches] = useState<RegistryProfile[]>([])
    const [registrySearching, setRegistrySearching] = useState(false)
    const [registryError, setRegistryError] = useState(false)
-@@ -425,6 +446,8 @@ function UniversalSendInner(
+@@ -411,6 +435,8 @@ function UniversalSendInner(
    const unit = asset?.assetId ?? null
    const sendAmount = figure.unit === unit ? figure.text : ''
    const setSendAmount = (text: string) => setFigure({ text, unit })
@@ -15449,7 +15384,7 @@ index d420c80..ad4d4bb 100644
    const [note, setNote] = useState('')
    const [notice, setNotice] = useState<{ type: 'error'; message: string } | null>(
      initialNotice ? { type: 'error', message: initialNotice } : null
-@@ -455,6 +478,10 @@ function UniversalSendInner(
+@@ -441,6 +467,10 @@ function UniversalSendInner(
      /** Whether the issuer has confirmed it yet — never claimed, only reported. */
      statusNote?: string
    } | null>(null)
@@ -15460,7 +15395,7 @@ index d420c80..ad4d4bb 100644
    /** Set once `sent` names a handle recipient who is not already a saved
     * contact — null while that check is pending or once it comes back "already saved". */
    const [offerAddContact, setOfferAddContact] = useState<{
-@@ -562,12 +589,17 @@ function UniversalSendInner(
+@@ -554,12 +584,17 @@ function UniversalSendInner(
    useEffect(() => {
      if (!contactsStore || walletUserId === null || recipient.selectedIdentity || target) {
        setContactMatches([])
@@ -15478,7 +15413,7 @@ index d420c80..ad4d4bb 100644
      return () => {
        cancelled = true
      }
-@@ -638,6 +670,21 @@ function UniversalSendInner(
+@@ -644,6 +679,21 @@ function UniversalSendInner(
        badgeClickURL: '',
        ...(c.cachedHandle ? { secondaryLine: c.cachedHandle } : {})
      }))
@@ -15500,7 +15435,7 @@ index d420c80..ad4d4bb 100644
      const seen = new Set(contactIdentities.map(c => c.identityKey))
      // Contacts, then the registry, then the overlay. A person the user has
      // already labelled is shown with that label; a registry row states the
-@@ -681,7 +728,7 @@ function UniversalSendInner(
+@@ -687,7 +737,7 @@ function UniversalSendInner(
        ...registryIdentities,
        ...recipient.searchResults.filter(r => !seen.has(r.identityKey))
      ]
@@ -15509,7 +15444,7 @@ index d420c80..ad4d4bb 100644
  
    /**
     * The handle of the row the user picked, so the success screen's "Save as
-@@ -706,6 +753,13 @@ function UniversalSendInner(
+@@ -712,6 +762,13 @@ function UniversalSendInner(
     */
    const [pickedHandle, setPickedHandle] = useState<{ identityKey: string; handle: string } | null>(null)
    const onSelectIdentity = (identity: RecipientRow) => {
@@ -15523,7 +15458,7 @@ index d420c80..ad4d4bb 100644
      const picked = identity.secondaryLine?.includes('@')
        ? { identityKey: identity.identityKey, handle: identity.secondaryLine }
        : undefined
-@@ -721,20 +775,113 @@ function UniversalSendInner(
+@@ -727,20 +784,118 @@ function UniversalSendInner(
    // Whether the resolved recipient is already a saved contact — the review
    // step's trust tag names this before "registered"/"unverified".
    const [targetIsContact, setTargetIsContact] = useState(false)
@@ -15531,7 +15466,7 @@ index d420c80..ad4d4bb 100644
 +  const [targetContact, setTargetContact] = useState<ContactRow | null>(null)
    useEffect(() => {
 -    if (!contactsStore || walletUserId === null || target?.kind !== 'handle') {
-+    if (!contactsStore || walletUserId === null || !target) {
++    if (!contactsStore || walletUserId === null || !target || target.kind === 'paymail') {
        setTargetIsContact(false)
 +      setTargetContact(null)
        return
@@ -15617,7 +15552,7 @@ index d420c80..ad4d4bb 100644
 +    }
 +  }, [hasTarget, knownRecipients, wallet, adminOriginator, storage, contactsStore, walletUserId])
 +  const recipientStanding = useMemo(() => {
-+    if (!target || !knownRecipients) return null
++    if (!target || target.kind === 'paymail' || !knownRecipients) return null
 +    const refs: RecipientRef[] =
 +      target.kind === 'handle'
 +        ? [
@@ -15629,6 +15564,11 @@ index d420c80..ad4d4bb 100644
 +        : [{ kind: 'address', value: target.address }]
 +    return checkRecipient(refs, knownRecipients)
 +  }, [target, pickedHandle, knownRecipients])
++  // Marked as trusted on the contact's page: said on the review, and exempt from the
++  // "ask before paying people I haven't trusted" check (the host's payment gate reads the same list).
++  const walletPrefs = useWalletPreferences()
++  const recipientTrusted =
++    !!target && target.kind !== 'paymail' && isTrustedRecipient(target.kind === 'handle' ? target.identityKey : target.address, walletPrefs)
 +  const recipientLookalike = recipientStanding?.lookalikeOf
 +  const recipientFirstTime = !!recipientStanding?.firstTime && !recipientLookalike
 +  const recipientHint = recipientLookalike
@@ -15640,7 +15580,7 @@ index d420c80..ad4d4bb 100644
    // The success screen's "Add to contacts" offer: only for a handle send, and
    // only once confirmed absent from contacts (checked fresh here rather than
    // reusing `targetIsContact` — `target` may already be cleared by the time
-@@ -920,6 +1067,16 @@ function UniversalSendInner(
+@@ -926,6 +1081,16 @@ function UniversalSendInner(
        const recipientName = recipient.selectedIdentity?.name
        const name = recipientName || abbreviateKey(to.identityKey)
        let paidSats = sats
@@ -15657,7 +15597,7 @@ index d420c80..ad4d4bb 100644
        const viaMessageBox = async () => {
          const result = await sendViaHandle({
            wallet: wallet as any,
-@@ -937,7 +1094,8 @@ function UniversalSendInner(
+@@ -943,7 +1108,8 @@ function UniversalSendInner(
        }
        // Live first when this build and wallet can pay directly; the message box is the fallback,
        // offered only when the live attempt proved nothing was spent (see payIdentity).
@@ -15667,7 +15607,7 @@ index d420c80..ad4d4bb 100644
          ? async () => {
              const result = await directPay.sendDirect({
                recipient: to.identityKey,
-@@ -974,6 +1132,24 @@ function UniversalSendInner(
+@@ -980,6 +1146,24 @@ function UniversalSendInner(
          throw new Error(t(outcome.key, outcome.params))
        }
        await loadOutbox()
@@ -15692,7 +15632,7 @@ index d420c80..ad4d4bb 100644
        // The overlay stages its own haptic (inside Celebration) and tone; firing
        // haptics.success() here would double the beat. Only a human-readable
        // name goes on the success screen — a raw identity key is noise there.
-@@ -999,7 +1175,8 @@ function UniversalSendInner(
+@@ -1005,7 +1189,8 @@ function UniversalSendInner(
        recipient.selectedIdentity,
        loadOutbox,
        t,
@@ -15702,7 +15642,7 @@ index d420c80..ad4d4bb 100644
      ]
    )
  
-@@ -1117,6 +1294,14 @@ function UniversalSendInner(
+@@ -1215,6 +1400,22 @@ function UniversalSendInner(
          flashResult({ type: 'error', message: t('enter_valid_amount') })
          return
        }
@@ -15713,11 +15653,19 @@ index d420c80..ad4d4bb 100644
 +      }
 +      // Step-up auth (the host's Face ID for payments) on the BSV rail; refused
 +      // leaves the review step exactly as it was. Token amounts are not satoshis.
-+      if (!asset && !(await confirmPaymentAuth({ satoshis: amount, kind: 'send' }))) return
++      if (
++        !asset &&
++        !(await confirmPaymentAuth({
++          satoshis: amount,
++          kind: 'send',
++          recipient: target.kind === 'handle' ? target.identityKey : target.kind === 'paymail' ? target.paymail : target.address
++        }))
++      )
++        return
        haptics.confirm()
        setIsSending(true)
        setTokenFailure(null)
-@@ -1186,7 +1371,8 @@ function UniversalSendInner(
+@@ -1290,7 +1491,8 @@ function UniversalSendInner(
      mandala.runtime,
      t,
      wallet,
@@ -15727,7 +15675,7 @@ index d420c80..ad4d4bb 100644
    ])
  
    const handleRetryError = useCallback(
-@@ -1473,12 +1659,13 @@ function UniversalSendInner(
+@@ -1611,12 +1813,13 @@ function UniversalSendInner(
      ref,
      () => ({
        back: () => {
@@ -15743,15 +15691,15 @@ index d420c80..ad4d4bb 100644
    )
    // Taken off `recipient` here rather than called through it below: calling it
    // as a method would make the whole (rebuilt every render) `recipient` object
-@@ -1508,6 +1695,7 @@ function UniversalSendInner(
+@@ -1646,6 +1849,7 @@ function UniversalSendInner(
    const reviewAssetIdentity = asset ? [asset.issuerName, shortAssetId(asset.assetId)].filter(Boolean).join(' · ') : ''
    const reviewPrimary =
      recipient.selectedIdentity?.name ||
 +    (target?.kind === 'address' && targetContact?.kind === 'address' ? targetContact.name : '') ||
-     (target?.kind === 'handle' ? abbreviateKey(target.identityKey) : target?.kind === 'address' ? target.address : '')
-   // The handle the picked row carried, when it is still the row being paid —
-   // the name above it may be anything its owner published, this is the address
-@@ -1517,7 +1705,10 @@ function UniversalSendInner(
+     (target?.kind === 'handle'
+       ? abbreviateKey(target.identityKey)
+       : target?.kind === 'address'
+@@ -1661,7 +1865,10 @@ function UniversalSendInner(
        ? pickedHandle?.identityKey === target.identityKey
          ? pickedHandle.handle
          : abbreviateKey(target.identityKey)
@@ -15763,26 +15711,26 @@ index d420c80..ad4d4bb 100644
    // Only a positive fact earns a line. A key that is neither a contact nor
    // registered (a scanned or pasted Identifier) gets nothing: there is no
    // check the payer could run here, so a warning would only cry wolf.
-@@ -1548,6 +1739,10 @@ function UniversalSendInner(
-           ? { icon: 'mail-outline', text: t('pay_review_delivery_host'), host: linkHost }
-           : undefined
+@@ -1695,6 +1902,10 @@ function UniversalSendInner(
+             ? { icon: 'mail-outline', text: t('pay_review_delivery_host'), host: linkHost }
+             : undefined
    const showRouteRow = !!reviewRoute
 +  const forWhat =
 +    paymentRequest && target?.kind === 'handle' && paymentRequest.sender === target.identityKey.toLowerCase()
 +      ? paymentRequest.description
-+      : (target?.note ?? '')
++      : (target && 'note' in target ? target.note ?? '' : '')
  
    return (
      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-@@ -1585,6 +1780,7 @@ function UniversalSendInner(
-               onOpenScanner={recipient.openScanner}
-               assetTicker={asset?.ticker}
+@@ -1734,6 +1945,7 @@ function UniversalSendInner(
                recentLabel={t('contacts_recent')}
+               paymailCheck={recipient.paymailCheck}
+               onRetryPaymailCheck={recipient.retryPaymailCheck}
 +              recipientHint={recipientHint}
                statusOverride={
                  recipientRefusal && !tokenAddressRefused
                    ? { text: recipientRefusal, tone: 'warning' }
-@@ -1615,21 +1811,7 @@ function UniversalSendInner(
+@@ -1764,21 +1976,7 @@ function UniversalSendInner(
                icon="arrow-forward"
                testID="pay-continue"
              />
@@ -15805,7 +15753,7 @@ index d420c80..ad4d4bb 100644
  
            {outbox.length > 0 && (
              <OutgoingSection
-@@ -1668,6 +1850,8 @@ function UniversalSendInner(
+@@ -1817,6 +2015,8 @@ function UniversalSendInner(
              availableText={
                holding ? (formatTokenAmount(holding.units, holding.asset.decimals) ?? undefined) : undefined
              }
@@ -15814,7 +15762,7 @@ index d420c80..ad4d4bb 100644
            />
  
            <PayCta
-@@ -1683,11 +1867,51 @@ function UniversalSendInner(
+@@ -1832,11 +2032,51 @@ function UniversalSendInner(
  
        {step === 'review' && target && (
          <>
@@ -15868,10 +15816,18 @@ index d420c80..ad4d4bb 100644
                {target.kind === 'handle' ? (
                  <ContactSigil
                    identityKey={target.identityKey}
-@@ -1723,6 +1947,14 @@ function UniversalSendInner(
+@@ -1876,6 +2116,22 @@ function UniversalSendInner(
                      </Text>
                    </View>
                  )}
++                {recipientTrusted && (
++                  <View style={styles.reviewTrustRow}>
++                    <Ionicons name="shield-checkmark-outline" size={12} color={colors.textSecondary} />
++                    <Text style={[styles.reviewTrust, { color: colors.textSecondary }]} numberOfLines={1}>
++                      {t('recipient_trusted_note')}
++                    </Text>
++                  </View>
++                )}
 +                {recipientFirstTime && (
 +                  <View style={styles.reviewTrustRow}>
 +                    <Ionicons name="information-circle-outline" size={12} color={colors.textSecondary} />
@@ -15883,7 +15839,7 @@ index d420c80..ad4d4bb 100644
                </View>
              </View>
  
-@@ -1733,7 +1965,7 @@ function UniversalSendInner(
+@@ -1886,7 +2142,7 @@ function UniversalSendInner(
                  { borderBottomColor: colors.separator }
                ]}
              >
@@ -15892,7 +15848,7 @@ index d420c80..ad4d4bb 100644
                <View style={styles.reviewAmountBlock}>
                  {/* No adjustsFontSizeToFit / numberOfLines: iOS's shrink floor is a fixed 4pt and in this
                      flex row it collapsed the amount to illegible. A long amount wraps instead, so no digit
-@@ -1779,9 +2011,17 @@ function UniversalSendInner(
+@@ -1932,9 +2188,17 @@ function UniversalSendInner(
                </View>
              )}
  
@@ -15911,7 +15867,7 @@ index d420c80..ad4d4bb 100644
                  <TextInput
                    value={note}
                    onChangeText={setNote}
-@@ -1824,7 +2064,13 @@ function UniversalSendInner(
+@@ -1982,7 +2246,13 @@ function UniversalSendInner(
              <Text style={[styles.consequence, { color: colors.textSecondary }]}>{t('finish_or_cancel_outgoing')}</Text>
            )}
  
@@ -15926,7 +15882,7 @@ index d420c80..ad4d4bb 100644
            {e2eReceipt ? (
              <Text testID="e2e-broadcast-receipt" accessibilityLabel={`Test broadcaster accepted ${e2eReceipt}`}>
                Test broadcaster accepted
-@@ -1885,7 +2131,7 @@ function UniversalSendInner(
+@@ -2043,7 +2313,7 @@ function UniversalSendInner(
            amountText={sent.amountText}
            statusNote={sent.statusNote}
            recipientName={sent.recipient}
@@ -15935,7 +15891,7 @@ index d420c80..ad4d4bb 100644
            onDismiss={() => setSent(null)}
            dismissTo={dismissTo}
          />
-@@ -1912,7 +2158,6 @@ const styles = StyleSheet.create({
+@@ -2070,7 +2340,6 @@ const styles = StyleSheet.create({
      justifyContent: 'center',
      gap: spacing.sm,
      minHeight: 48,
@@ -15943,7 +15899,7 @@ index d420c80..ad4d4bb 100644
      borderRadius: radii.md,
      paddingVertical: spacing.md
    },
-@@ -1920,8 +2165,7 @@ const styles = StyleSheet.create({
+@@ -2078,8 +2347,7 @@ const styles = StyleSheet.create({
  
    // Review card (step "review"): label-left rows, hairlines between them.
    reviewCard: {
@@ -15953,7 +15909,7 @@ index d420c80..ad4d4bb 100644
      marginBottom: spacing.lg,
      overflow: 'hidden'
    },
-@@ -1935,20 +2179,27 @@ const styles = StyleSheet.create({
+@@ -2093,20 +2361,27 @@ const styles = StyleSheet.create({
      borderBottomWidth: StyleSheet.hairlineWidth
    },
    reviewRowLast: { borderBottomWidth: 0 },
@@ -15989,7 +15945,7 @@ index d420c80..ad4d4bb 100644
    reviewAmountBlock: { flex: 1 },
    reviewAmount: { ...typography.title2, fontWeight: '700', fontVariant: ['tabular-nums'] },
    reviewUnit: { ...typography.headline, fontWeight: '600' },
-@@ -1957,6 +2208,7 @@ const styles = StyleSheet.create({
+@@ -2115,6 +2390,7 @@ const styles = StyleSheet.create({
    reviewAssetIdentity: { ...typography.caption2, marginTop: 2, fontVariant: ['tabular-nums'] },
    reviewNoteInput: { ...typography.body, flex: 1, minWidth: 0, paddingVertical: 0 },
    reviewHostText: { ...typography.footnote, flex: 1 },
@@ -15997,7 +15953,7 @@ index d420c80..ad4d4bb 100644
  
    // Consequence line + call to action
    consequence: {
-@@ -1978,8 +2230,7 @@ const styles = StyleSheet.create({
+@@ -2136,8 +2412,7 @@ const styles = StyleSheet.create({
  
    // Outgoing section
    outgoingCard: {
@@ -16007,7 +15963,7 @@ index d420c80..ad4d4bb 100644
      overflow: 'hidden',
      marginBottom: spacing.lg
    },
-@@ -2014,44 +2265,14 @@ const styles = StyleSheet.create({
+@@ -2172,44 +2447,14 @@ const styles = StyleSheet.create({
    },
    outgoingButtons: {
      flexDirection: 'row',
@@ -16056,10 +16012,10 @@ index d420c80..ad4d4bb 100644
      paddingVertical: spacing.md
    }
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/useRecipientInput.ts b/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/useRecipientInput.ts
-index 7985bd5..16dca3a 100644
+index 4d49010..f3d989e 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/useRecipientInput.ts
 +++ b/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/useRecipientInput.ts
-@@ -149,7 +149,7 @@ export function useRecipientInput({
+@@ -183,7 +183,7 @@ export function useRecipientInput({
            return
          case 'address':
            stopSearch()
@@ -16068,7 +16024,7 @@ index 7985bd5..16dca3a 100644
            return
          case 'invalid_address':
            stopSearch()
-@@ -160,7 +160,8 @@ export function useRecipientInput({
+@@ -194,7 +194,8 @@ export function useRecipientInput({
            setTarget({
              kind: 'handle',
              identityKey: input.identityKey,
@@ -16078,7 +16034,7 @@ index 7985bd5..16dca3a 100644
            })
            const request = requestOf(input)
            if (request) onPeerPayRequest?.(request)
-@@ -268,13 +269,14 @@ export function useRecipientInput({
+@@ -302,13 +303,14 @@ export function useRecipientInput({
          setDirectTarget({
            kind: 'handle',
            identityKey: scanned.identityKey,
@@ -20990,7 +20946,7 @@ index 0000000..0d2abe9
 +  }
 +}
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/ui/components/vault/EnrollWizard.tsx b/node_modules/@bsv/expo-wallet-toolbox/ui/components/vault/EnrollWizard.tsx
-index 6a4dd6f..4db4e4c 100644
+index 2002d9c..30f055a 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/ui/components/vault/EnrollWizard.tsx
 +++ b/node_modules/@bsv/expo-wallet-toolbox/ui/components/vault/EnrollWizard.tsx
 @@ -58,6 +58,7 @@ import {
@@ -21001,7 +20957,7 @@ index 6a4dd6f..4db4e4c 100644
  import { showAlert } from '../ui/AlertCard'
  import { showToast } from '../ui/Toast'
  import { vaultErrorCopy } from './vaultErrorCopy'
-@@ -1255,7 +1256,7 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
+@@ -1286,7 +1287,7 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
            accessibilityState={{ checked: lossAck }}
            haptic="tap"
            onPress={() => setLossAck(value => !value)}
@@ -21010,7 +20966,7 @@ index 6a4dd6f..4db4e4c 100644
          >
            {lossAck ? (
              <SquareCheckBig size={20} color={colors.error} />
-@@ -1269,11 +1270,13 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
+@@ -1300,11 +1301,13 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
    )
  
    const leaveLink = (
@@ -21029,7 +20985,7 @@ index 6a4dd6f..4db4e4c 100644
    )
  
    const pivAcknowledgement = (
-@@ -1282,7 +1285,7 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
+@@ -1313,7 +1316,7 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
        accessibilityState={{ checked: pivAck }}
        haptic="tap"
        onPress={() => setPivAck(value => !value)}
@@ -21038,7 +20994,7 @@ index 6a4dd6f..4db4e4c 100644
      >
        {pivAck ? <SquareCheckBig size={20} color={colors.accent} /> : <Square size={20} color={colors.textTertiary} />}
        <Text style={[styles.ackText, { color: colors.textPrimary }]}>{t('vault_intro_piv_ack')}</Text>
-@@ -1295,7 +1298,7 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
+@@ -1326,7 +1329,7 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
        <ScrollView contentContainerStyle={styles.body}>
          {!hideIntroTitle && <Text style={[styles.h1, { color: colors.textPrimary }]}>{t('vault_intro_title')}</Text>}
          <BalancedText style={[styles.p, { color: colors.textSecondary }]}>{t('vault_intro_what')}</BalancedText>
@@ -21047,7 +21003,7 @@ index 6a4dd6f..4db4e4c 100644
            <Bullet icon={KeyRound} text={t('vault_intro_two_keys')} />
            <Bullet icon={MapPin} text={t('vault_intro_apart')} />
            <Bullet icon={CloudUpload} text={t('vault_intro_backup')} />
-@@ -1305,7 +1308,7 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
+@@ -1336,7 +1339,7 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
            accessibilityState={{ checked: ack }}
            haptic="tap"
            onPress={() => setAck(a => !a)}
@@ -21056,7 +21012,7 @@ index 6a4dd6f..4db4e4c 100644
          >
            {ack ? <SquareCheckBig size={20} color={colors.accent} /> : <Square size={20} color={colors.textTertiary} />}
            <Text style={[styles.ackText, { color: colors.textPrimary }]}>{t('vault_intro_ack')}</Text>
-@@ -1321,9 +1324,7 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
+@@ -1352,9 +1355,7 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
            </BalancedText>
          )}
          <ActionButton label={t('vault_intro_begin')} enabled={ack && pivAck} busy={busy} onPress={() => void begin()} />
@@ -21067,7 +21023,7 @@ index 6a4dd6f..4db4e4c 100644
        </ScrollView>
      )
    }
-@@ -1479,7 +1480,7 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
+@@ -1539,7 +1540,7 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
              accessibilityState={{ checked: pukAck }}
              haptic="tap"
              onPress={() => setPukAck(value => !value)}
@@ -21076,7 +21032,7 @@ index 6a4dd6f..4db4e4c 100644
            >
              {pukAck ? (
                <SquareCheckBig size={20} color={colors.accent} />
-@@ -1582,7 +1583,7 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
+@@ -1642,7 +1643,7 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
              accessibilityState={{ checked: resetAck }}
              haptic="tap"
              onPress={() => setResetAck(value => !value)}
@@ -21085,7 +21041,7 @@ index 6a4dd6f..4db4e4c 100644
            >
              {resetAck ? (
                <SquareCheckBig size={20} color={colors.error} />
-@@ -1607,7 +1608,7 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
+@@ -1667,7 +1668,7 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
                accessibilityState={{ checked: resetUnknownAck }}
                haptic="tap"
                onPress={() => setResetUnknownAck(value => !value)}
@@ -21094,7 +21050,7 @@ index 6a4dd6f..4db4e4c 100644
              >
                {resetUnknownAck ? (
                  <SquareCheckBig size={20} color={colors.error} />
-@@ -1717,7 +1718,7 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
+@@ -1777,7 +1778,7 @@ export const EnrollWizard: React.FC<EnrollWizardProps> = ({
        <ScrollView contentContainerStyle={styles.body}>
          <Text style={[styles.h1, { color: colors.textPrimary }]}>{t('vault_more_title')}</Text>
          <BalancedText style={[styles.p, { color: colors.textSecondary }]}>{t('vault_more_body')}</BalancedText>
@@ -21103,7 +21059,7 @@ index 6a4dd6f..4db4e4c 100644
            {pending.map((p, i) => (
              <View
                key={p.serial}
-@@ -1822,16 +1823,15 @@ const Bullet: React.FC<{ icon: LucideIcon; text: string }> = ({ icon: Icon, text
+@@ -1882,16 +1883,15 @@ const Bullet: React.FC<{ icon: LucideIcon; text: string }> = ({ icon: Icon, text
    const { colors } = useTheme()
    return (
      <View style={styles.bulletRow}>
@@ -21123,7 +21079,7 @@ index 6a4dd6f..4db4e4c 100644
   */
  const ActionButton: React.FC<{
    label: string
-@@ -1839,41 +1839,17 @@ const ActionButton: React.FC<{
+@@ -1899,41 +1899,17 @@ const ActionButton: React.FC<{
    busy?: boolean
    variant?: 'primary' | 'outline'
    onPress: () => void
@@ -21176,7 +21132,7 @@ index 6a4dd6f..4db4e4c 100644
  
  const styles = StyleSheet.create({
    flex: { flex: 1 },
-@@ -1893,8 +1869,7 @@ const styles = StyleSheet.create({
+@@ -1953,8 +1929,7 @@ const styles = StyleSheet.create({
    progressLabel: { ...typography.footnote, textAlign: 'center' },
    bullets: {
      gap: spacing.md,
@@ -21186,7 +21142,7 @@ index 6a4dd6f..4db4e4c 100644
      padding: spacing.lg
    },
    bulletRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-@@ -1903,8 +1878,7 @@ const styles = StyleSheet.create({
+@@ -1963,8 +1938,7 @@ const styles = StyleSheet.create({
      flexDirection: 'row',
      alignItems: 'flex-start',
      gap: spacing.md,
@@ -21196,7 +21152,7 @@ index 6a4dd6f..4db4e4c 100644
      padding: spacing.lg
    },
    ackText: { ...typography.subhead, flex: 1 },
-@@ -1926,7 +1900,7 @@ const styles = StyleSheet.create({
+@@ -1986,7 +1960,7 @@ const styles = StyleSheet.create({
      borderRadius: radii.md,
      paddingVertical: spacing.lg
    },
@@ -21205,7 +21161,7 @@ index 6a4dd6f..4db4e4c 100644
    listRow: {
      flexDirection: 'row',
      alignItems: 'center',
-@@ -1935,9 +1909,5 @@ const styles = StyleSheet.create({
+@@ -1995,9 +1969,5 @@ const styles = StyleSheet.create({
      paddingVertical: spacing.md,
      paddingHorizontal: spacing.lg
    },
@@ -21217,10 +21173,10 @@ index 6a4dd6f..4db4e4c 100644
 +  listLabel: { ...typography.body, flex: 1 }
  })
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/ui/components/vault/KeyChooser.tsx b/node_modules/@bsv/expo-wallet-toolbox/ui/components/vault/KeyChooser.tsx
-index 2e8c804..a23537e 100644
+index 696aada..db460ee 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/ui/components/vault/KeyChooser.tsx
 +++ b/node_modules/@bsv/expo-wallet-toolbox/ui/components/vault/KeyChooser.tsx
-@@ -42,7 +42,7 @@ export const KeyChooser: React.FC<{
+@@ -41,7 +41,7 @@ export const KeyChooser: React.FC<{
  }> = ({ keys, selected, onSelect }) => {
    const { colors } = useTheme()
    return (
@@ -21229,7 +21185,7 @@ index 2e8c804..a23537e 100644
        {keys.map((k, i) => {
          const on = k.serial === selected
          return (
-@@ -73,7 +73,7 @@ export const KeyChooser: React.FC<{
+@@ -72,7 +72,7 @@ export const KeyChooser: React.FC<{
  }
  
  const styles = StyleSheet.create({
@@ -24814,7 +24770,7 @@ index 0000000..139fd31
 +  }
 +}
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/ui/index.ts b/node_modules/@bsv/expo-wallet-toolbox/ui/index.ts
-index d94b03d..064cb5e 100644
+index 69fbf7e..0a4d0df 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/ui/index.ts
 +++ b/node_modules/@bsv/expo-wallet-toolbox/ui/index.ts
 @@ -7,6 +7,26 @@ export type { AlertButton, AlertOptions } from './components/ui/AlertCard'
@@ -24867,7 +24823,7 @@ index d94b03d..064cb5e 100644
  
  // Wallet-screen support utilities, moved alongside the screen (Task 20)
  export * from './txStatus'
-@@ -97,6 +118,12 @@ export {
+@@ -103,6 +124,12 @@ export {
  // Pay screen (Task 21 — extracted from app/pay.tsx) and the online-status hook
  // it, and several pay cells above, depend on.
  export { PayScreen } from './screens/PayScreen'
@@ -24880,7 +24836,7 @@ index d94b03d..064cb5e 100644
  export type { PayScreenProps } from './screens/PayScreen'
  export { useOnline } from './hooks/useOnline'
  
-@@ -199,7 +226,7 @@ export type { HandleReceiveProps } from './components/pay/HandleReceive'
+@@ -205,7 +232,7 @@ export type { HandleReceiveProps } from './components/pay/HandleReceive'
  export type { AmountInputAsset } from './components/wallet/AmountInput'
  
  // Contacts, profile, and the pencil-edit affordance they share (2026-09-18)
@@ -24889,7 +24845,7 @@ index d94b03d..064cb5e 100644
  export { ContactScreen } from './screens/ContactScreen'
  export { NewContactScreen } from './screens/NewContactScreen'
  export { ProfileScreen } from './screens/ProfileScreen'
-@@ -217,6 +244,7 @@ export {
+@@ -223,6 +250,7 @@ export {
  export { default as SlideOverFromRight } from './components/ui/SlideOverFromRight'
  
  export { default as UserAvatar, AvatarGlyph } from './components/wallet/UserAvatar'
@@ -29310,7 +29266,7 @@ index f527f41..4c27f09 100644
    },
    previewIcon: {
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/ui/screens/VaultScreen.tsx b/node_modules/@bsv/expo-wallet-toolbox/ui/screens/VaultScreen.tsx
-index b868bc0..4a6b5ca 100644
+index 6e4a826..9df525b 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/ui/screens/VaultScreen.tsx
 +++ b/node_modules/@bsv/expo-wallet-toolbox/ui/screens/VaultScreen.tsx
 @@ -31,10 +31,10 @@ import {
@@ -29708,7 +29664,7 @@ index b868bc0..4a6b5ca 100644
    sheetLabel: { ...typography.headline },
    adoptionProgress: { alignItems: 'center', gap: spacing.sm },
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/ui/screens/VaultTransferScreen.tsx b/node_modules/@bsv/expo-wallet-toolbox/ui/screens/VaultTransferScreen.tsx
-index 13c1039..dac98ed 100644
+index 9ece189..712a451 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/ui/screens/VaultTransferScreen.tsx
 +++ b/node_modules/@bsv/expo-wallet-toolbox/ui/screens/VaultTransferScreen.tsx
 @@ -24,7 +24,6 @@
@@ -29785,7 +29741,7 @@ index 13c1039..dac98ed 100644
    sub: { ...typography.subhead, textAlign: 'center' },
    chooser: { gap: spacing.sm },
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/ui/screens/WalletCheckScreen.tsx b/node_modules/@bsv/expo-wallet-toolbox/ui/screens/WalletCheckScreen.tsx
-index 0762623..8a3d46c 100644
+index bb0c89d..e654d1c 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/ui/screens/WalletCheckScreen.tsx
 +++ b/node_modules/@bsv/expo-wallet-toolbox/ui/screens/WalletCheckScreen.tsx
 @@ -10,9 +10,9 @@
@@ -29800,7 +29756,7 @@ index 0762623..8a3d46c 100644
  import { useTranslation } from 'react-i18next'
  import { PeerPayClient } from '@bsv/message-box-client'
  import { showAlert } from '../components/ui/AlertCard'
-@@ -44,7 +44,10 @@ import {
+@@ -45,7 +45,10 @@ import {
  import { userFacingPayError } from '../../core/pay/userError'
  import { backupAttestation } from '../../core/services/vault/backupAttestation'
  import { getBackupUploadState } from '../../core/backup/status'
@@ -29812,7 +29768,7 @@ index 0762623..8a3d46c 100644
  import { BalancedText } from '../components/ui/BalancedText'
  
  /**
-@@ -260,6 +263,7 @@ function useWalletCheckPorts(): WalletCheckPorts {
+@@ -269,6 +272,7 @@ function useWalletCheckPorts(): WalletCheckPorts {
  
  export function WalletCheckScreen(props?: { ports?: WalletCheckPorts }) {
    const { t } = useTranslation()
@@ -29820,7 +29776,7 @@ index 0762623..8a3d46c 100644
    const { colors } = useTheme()
    const insets = useSafeAreaInsets()
    const { router } = loadExpoRouter()
-@@ -363,30 +367,76 @@ export function WalletCheckScreen(props?: { ports?: WalletCheckPorts }) {
+@@ -372,30 +376,76 @@ export function WalletCheckScreen(props?: { ports?: WalletCheckPorts }) {
            : t('wallet_check_summary', { freed: summary.freedCoins, recovered: summary.recoveredPayments })
    const couldntCheck = Boolean(summary && !summary.allOk)
  
@@ -29913,7 +29869,7 @@ index 0762623..8a3d46c 100644
                  <View style={styles.checkIcon}>
                    {active ? (
                      <ActivityIndicator size="small" color={colors.textSecondary} />
-@@ -397,174 +447,81 @@ export function WalletCheckScreen(props?: { ports?: WalletCheckPorts }) {
+@@ -406,174 +456,81 @@ export function WalletCheckScreen(props?: { ports?: WalletCheckPorts }) {
                    ) : status === 'skipped' ? (
                      <CircleMinus size={20} color={colors.textTertiary} />
                    ) : (

@@ -172,7 +172,7 @@ export function SendCollectibleSheet({
   const choose = async () => {
     const picked = recipient.target
     setError('')
-    if (!picked) {
+    if (!picked || picked.kind === 'paymail') {
       setProblem(t('collect_send_who_enter'))
       return
     }
