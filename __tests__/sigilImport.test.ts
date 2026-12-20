@@ -1,4 +1,4 @@
-import { LockingScript, PrivateKey, ProtoWallet, Transaction, Utils, type WalletInterface } from '@bsv/sdk'
+import { LockingScript, UnlockingScript, PrivateKey, ProtoWallet, Transaction, Utils, type WalletInterface } from '@bsv/sdk'
 import { relockSigil } from '@bsv/expo-wallet-toolbox/core/collectibles/sigil'
 import { toCollectible } from '@bsv/expo-wallet-toolbox/core/collectibles/collectiblesModel'
 import { wocFetch } from '@bsv/expo-wallet-toolbox/core/pay/rails/address'
@@ -24,7 +24,7 @@ async function setup() {
   const id = tx.id('hex')
   const fetch = wocFetch as jest.Mock
   fetch.mockReset().mockResolvedValueOnce({ ok: true, text: async () => Utils.toHex(tx.toAtomicBEEF(true)) })
-  return { wallet, id, script, fetch }
+  return { wallet, id, script, fetch, tx }
 }
 
 it('imports just the unspent output locked to the Sigil receive address into the collectibles basket', async () => {
@@ -101,6 +101,38 @@ it('loads the public collection picker across pages without sending wallet detai
     await expect(twetchCollections(signal)).resolves.toEqual([{ id, name: 'Foxes' }])
     expect(request).toHaveBeenLastCalledWith('https://api.twetch.com/v1/market/collections?cursor=next%2F%2B',
       { credentials: 'omit', redirect: 'error', signal })
+  } finally {
+    global.fetch = previous
+  }
+})
+
+it.each(['valid', 'unrelated', 'split', 'changed', 'burn'])('checks a stale Twetch transfer (%s)', async scenario => {
+  const { wallet, id, script, fetch, tx } = await setup()
+  const next = new Transaction()
+  next.addInput({ sourceTransaction: tx, sourceOutputIndex: scenario === 'unrelated' ? 1 : 0 })
+  next.inputs[0].unlockingScript = new UnlockingScript()
+  next.addOutput({
+    lockingScript: LockingScript.fromHex(scenario === 'burn' ? '006a' : script),
+    satoshis: scenario === 'changed' ? 547 : 546
+  })
+  if (scenario === 'split') next.addOutput({ lockingScript: LockingScript.fromHex(script), satoshis: 546 })
+  const nextId = next.id('hex')
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ txid: nextId }) })
+    .mockResolvedValueOnce({ ok: true, text: async () => Utils.toHex(next.toAtomicBEEF(true)) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({
+      result: [{ tx_hash: nextId, tx_pos: 0, isSpentInMempoolTx: false }]
+    }) })
+  const previous = global.fetch
+  global.fetch = jest.fn(async () => ({
+    ok: true, json: async () => ({ currentOutpoint: id + ':0', events: [{ kind: 'mint' }] })
+  })) as unknown as typeof global.fetch
+  try {
+    const result = importSigil(wallet, 'admin', 'main', {
+      contract: '032d07205bb89fc56081925a9cfa6a486a4f32d2620e7c4812a43b79a2c554a7', number: 1469
+    })
+    if (scenario === 'valid') await expect(result).resolves.toBeUndefined()
+    else await expect(result).rejects.toThrow(/transfer/i)
+    expect(wallet.internalizeAction).toHaveBeenCalledTimes(scenario === 'valid' ? 1 : 0)
   } finally {
     global.fetch = previous
   }

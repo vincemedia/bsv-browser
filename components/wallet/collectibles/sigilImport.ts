@@ -4,6 +4,7 @@ import { RECEIVE_LABEL } from '@bsv/expo-wallet-toolbox/core/collectibles/collec
 import {
   contractFor,
   parseSigil,
+  relockSigil,
   SIGIL_PROTOCOL,
   isSigilValue,
   transferredContract
@@ -39,7 +40,8 @@ export async function importSigil(wallet: Wallet, originator: string, chain: App
         credentials: 'omit', redirect: 'error', signal: controller.signal
       })
       const record = response.ok && await response.json()
-      if (record?.events?.[0]?.kind !== 'mint' || typeof record.currentOutpoint !== 'string') throw new Error('Unknown Sigil.')
+      if (record?.events?.[0]?.kind !== 'mint' || typeof record.currentOutpoint !== 'string' ||
+          !/^[a-f0-9]{64}:\d{1,9}$/.test(record.currentOutpoint)) throw new Error('Unknown Sigil.')
       location = record.currentOutpoint
     } finally {
       clearTimeout(timeout)
@@ -49,18 +51,60 @@ export async function importSigil(wallet: Wallet, originator: string, chain: App
   const match = /^([a-f0-9]{64})(?:[.:_](\d{1,10}))?$/i.exec(location.trim())
   const woc = wocConfigFor(chain)
   if (!match || !woc) throw new Error('Invalid transaction or network.')
-  const txid = match[1].toLowerCase()
+  let txid = match[1].toLowerCase()
+  let outputIndex = match[2] === undefined ? undefined : Number(match[2])
   const base = `${woc.apiBase}/v1/bsv/${woc.segment}`
-  const response = await wocFetch(woc, `${base}/tx/${txid}/beef`)
-  const bytes = parseWocBeefBody({ ok: response.ok, text: await response.text() })
-  if (!bytes) throw new Error('Transaction unavailable.')
-  const beef = new Beef()
-  beef.mergeBeef(bytes)
-  const tx = beef.findAtomicTransaction(txid)
-  if (!tx || tx.id('hex') !== txid) throw new Error('Wrong transaction.')
+  const readTransaction = async (id: string) => {
+    const response = await wocFetch(woc, `${base}/tx/${id}/beef`)
+    const bytes = parseWocBeefBody({ ok: response.ok, text: await response.text() })
+    if (!bytes) throw new Error('Transaction unavailable.')
+    const beef = new Beef()
+    beef.mergeBeef(bytes)
+    const transaction = beef.findAtomicTransaction(id)
+    if (!transaction || transaction.id('hex') !== id) throw new Error('Wrong transaction.')
+    return transaction
+  }
+  let tx = await readTransaction(txid)
   const owner = Utils.toHex((await ownerKey(wallet, originator)).toHash() as number[])
+
+  // Twetch can lag an external transfer. Follow only the exact token and value
+  // through a verified spending input, stopping on a burn or ambiguous split.
+  if (token && outputIndex !== undefined) {
+    for (let hop = 0; ; hop++) {
+      const output = tx.outputs[outputIndex]
+      const script = output?.lockingScript.toHex()
+      const parsed = script && parseSigil(script)
+      if (!parsed || !isSigilValue(output.satoshis) || parsed.number !== token.number ||
+          contractFor(parsed.contractHash, token.contract) !== token.contract) {
+        throw new Error('Sigil does not match the selected token.')
+      }
+      if (parsed.pubKeyHash === owner) break
+      if (hop >= 32) throw new Error('Twetch index is too far behind.')
+      const spent = await wocFetch(woc, `${base}/tx/${txid}/${outputIndex}/spent`)
+      const nextId = spent.ok && (await spent.json())?.txid
+      if (typeof nextId !== 'string' || !/^[a-f0-9]{64}$/.test(nextId)) throw new Error('Transfer unavailable.')
+      const next = await readTransaction(nextId)
+      if (!next.inputs.some(input => input.sourceTXID === txid && input.sourceOutputIndex === outputIndex)) {
+        throw new Error('Missing transfer input.')
+      }
+      const candidates: number[] = next.outputs.flatMap((candidate, i) => {
+        const moved = parseSigil(candidate.lockingScript.toHex())
+        return moved && moved.contractHash === parsed.contractHash && moved.number === token.number ? [i] : []
+      })
+      if (candidates.length !== 1) throw new Error('Token burned or ambiguous transfer.')
+      outputIndex = candidates[0]
+      const moved = next.outputs[outputIndex]
+      const movedScript = moved.lockingScript.toHex()
+      const newOwner = parseSigil(movedScript)!.pubKeyHash
+      if (output.satoshis !== moved.satoshis || relockSigil(script, Utils.toArray(newOwner, 'hex')) !== movedScript) {
+        throw new Error('Token changed during transfer.')
+      }
+      tx = next
+      txid = nextId
+    }
+  }
   const matches = tx.outputs.flatMap((out, index) => {
-    if (!isSigilValue(out.satoshis) || (match[2] && Number(match[2]) !== index)) return []
+    if (!isSigilValue(out.satoshis) || (outputIndex !== undefined && outputIndex !== index)) return []
     const sigil = parseSigil(out.lockingScript.toHex())
     return sigil?.pubKeyHash === owner ? [{ index, sigil }] : []
   })
