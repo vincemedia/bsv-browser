@@ -26,16 +26,26 @@ export async function sigilAddress(wallet: Wallet, originator: string, chain: Ap
 
 // A transaction may include many buyers. Only insert a matching, unspent output,
 // never a wallet payment. Accept an explicit index for multi-token purchases.
-export async function importSigil(wallet: Wallet, originator: string, chain: AppChain, location: string) {
-  // Only contact Twetch when the user supplies a mainnet market URL. A transaction
-  // ID still works independently of the index. Never fetch the supplied URL.
-  const link = chain === 'main' && /^https:\/\/twetch\.com\/market\/([a-f0-9]{64})\/?\?token=(\d{1,9})$/.exec(location.trim())
-  if (link) {
-    const response = await fetch(`https://api.twetch.com/v1/tokens/${link[1]}/${link[2]}/provenance`, { credentials: 'omit', redirect: 'error' })
-    const record = response.ok && await response.json()
-    if (record?.events?.[0]?.kind !== 'mint' || typeof record.currentOutpoint !== 'string') throw new Error('Unknown Sigil.')
-    location = record.currentOutpoint
+export async function importSigil(wallet: Wallet, originator: string, chain: AppChain, location: string | { contract: string; number: number }) {
+  const token = typeof location === 'string' ? null : location
+  if (token) {
+    if (chain !== 'main' || !/^[a-f0-9]{64}$/.test(token.contract) || !Number.isSafeInteger(token.number) || token.number < 0) {
+      throw new Error('Invalid token.')
+    }
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 12000)
+    try {
+      const response = await fetch(`https://api.twetch.com/v1/tokens/${token.contract}/${token.number}/provenance`, {
+        credentials: 'omit', redirect: 'error', signal: controller.signal
+      })
+      const record = response.ok && await response.json()
+      if (record?.events?.[0]?.kind !== 'mint' || typeof record.currentOutpoint !== 'string') throw new Error('Unknown Sigil.')
+      location = record.currentOutpoint
+    } finally {
+      clearTimeout(timeout)
+    }
   }
+  if (typeof location !== 'string') throw new Error('Missing outpoint.')
   const match = /^([a-f0-9]{64})(?:[.:_](\d{1,10}))?$/i.exec(location.trim())
   const woc = wocConfigFor(chain)
   if (!match || !woc) throw new Error('Invalid transaction or network.')
@@ -56,8 +66,8 @@ export async function importSigil(wallet: Wallet, originator: string, chain: App
   })
   if (matches.length !== 1) throw new Error('Specify one output owned by this wallet.')
   const [{ index, sigil }] = matches
-  const contractId = link ? contractFor(sigil.contractHash, link[1]) : transferredContract(tx, sigil.contractHash)
-  if (link && (contractId !== link[1] || sigil.number !== Number(link[2]))) throw new Error('Sigil does not match the market link.')
+  const contractId = token ? contractFor(sigil.contractHash, token.contract) : transferredContract(tx, sigil.contractHash)
+  if (token && (contractId !== token.contract || sigil.number !== token.number)) throw new Error('Sigil does not match the selected token.')
   if (!contractId) throw new Error('Missing collection ID.')
   const hash = Utils.toHex(Hash.sha256(tx.outputs[index].lockingScript.toBinary()).reverse())
   const status = await wocFetch(woc, `${base}/script/${hash}/unspent/all`)
@@ -88,4 +98,28 @@ export async function importSigil(wallet: Wallet, originator: string, chain: App
     originator
   )
   if (!result.accepted) throw new Error('Wallet declined the output.')
+}
+
+// Public catalogue only. Never send the wallet's address or identifier to Twetch.
+export async function twetchCollections(signal: AbortSignal) {
+  const collections = new Map<string, string>()
+  let cursor = ''
+  for (let page = 0; page < 20; page++) {
+    const query = cursor ? '?cursor=' + encodeURIComponent(cursor) : ''
+    const response = await fetch('https://api.twetch.com/v1/market/collections' + query, {
+      credentials: 'omit', redirect: 'error', signal
+    })
+    if (!response.ok) throw new Error('Catalogue unavailable.')
+    const { data, nextCursor } = await response.json()
+    if (!Array.isArray(data)) throw new Error('Invalid catalogue.')
+    for (const row of data) {
+      if (typeof row?.name === 'string' && row.name.trim() && /^[a-f0-9]{64}$/.test(row.contractAddress)) {
+        collections.set(row.contractAddress, row.name.trim())
+      }
+    }
+    if (!nextCursor && collections.size) return Array.from(collections, ([id, name]) => ({ id, name }))
+    if (!nextCursor || typeof nextCursor !== 'string' || nextCursor === cursor) break
+    cursor = nextCursor
+  }
+  throw new Error('Incomplete catalogue.')
 }

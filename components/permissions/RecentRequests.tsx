@@ -26,6 +26,7 @@ import {
   outcomeLabelKey,
   relativeTime,
   type LogFilter,
+  type RequestKind,
   type RequestLogEntry
 } from '@bsv/expo-wallet-toolbox/core/permissions/requestLog'
 import { useRequestLog, useNow } from '@/components/permissions/useApprovalData'
@@ -42,11 +43,23 @@ export function useSatsText() {
 /** A desktop string with a `<amount/>` slot, filled with formatted text. */
 const withAmount = (text: string, amount: string) => text.replace(/<amount\s*\/>/g, amount)
 
-export function RecentRequests({ origin, limit = 10 }: { origin?: string; limit?: number }) {
+export function RecentRequests({
+  origin,
+  limit = 10,
+  kinds,
+  hideTitle
+}: {
+  origin?: string
+  limit?: number
+  /** only these kinds of request (the approvals history's Payments / Signatures / Identity / Permissions) */
+  kinds?: readonly RequestKind[]
+  hideTitle?: boolean
+}) {
   const { t, i18n } = useTranslation()
   const { colors } = useTheme()
   const satsText = useSatsText()
-  const entries = useRequestLog(origin)
+  const all = useRequestLog(origin)
+  const entries = useMemo(() => (kinds ? all.filter(entry => kinds.includes(entry.kind)) : all), [all, kinds])
   // Approved or Denied, side by side across the width (no All: the two together are everything)
   const [filter, setFilter] = useState<LogFilter>('approved')
   const [expanded, setExpanded] = useState(false)
@@ -79,7 +92,7 @@ export function RecentRequests({ origin, limit = 10 }: { origin?: string; limit?
 
   return (
     <View>
-      {header}
+      {hideTitle ? null : header}
       {entries.length > 0 ? (
         <View style={styles.chips}>
           <PillTabs

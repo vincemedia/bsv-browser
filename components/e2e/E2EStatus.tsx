@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Text } from 'react-native'
+import { Text, View } from 'react-native'
 import { e2eStatusTestId } from '@/utils/e2e/policy'
 import { getE2EStatus, subscribeE2EStatus } from '@/utils/e2e/status'
 
@@ -34,7 +34,7 @@ export function E2EStatus() {
   // A 12px label at the top of the screen sits under the system bars, and
   // Maestro then reports the id as not visible.
   return (
-    <Text
+    <View
       testID={testId}
       nativeID={testId}
       accessibilityLabel={testId}
@@ -48,15 +48,12 @@ export function E2EStatus() {
         top: 48,
         minWidth: 160,
         height: 28,
-        fontSize: 12,
-        lineHeight: 28,
-        color: '#FFFFFF',
         backgroundColor: '#111111',
         zIndex: 100000,
         elevation: 100000
       }}
     >
-      {status}
-    </Text>
+      <Text style={{ fontSize: 12, lineHeight: 28, color: '#FFFFFF' }}>{status}</Text>
+    </View>
   )
 }

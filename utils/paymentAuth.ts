@@ -19,6 +19,16 @@ export function isPaymentAuthThreshold(value: unknown): value is PaymentAuthThre
  * amount is at or over the threshold. An amount that is not a finite number
  * is treated as large (fail closed).
  */
+/**
+ * "Ask before paying people I haven't trusted": true when the setting is on and this is the
+ * person's own send to someone not marked as trusted. A send with no known recipient counts
+ * as untrusted (fail closed). Site payments are not covered: they have their own approval.
+ */
+export function requiresUntrustedAuth(opts: { enabled: boolean; kind: string; recipient?: string; trusted: boolean }): boolean {
+  if (!opts.enabled || opts.kind !== 'send') return false
+  return !opts.recipient || !opts.trusted
+}
+
 export function requiresPaymentAuth(opts: { enabled: boolean; thresholdSats: number; satoshis: number }): boolean {
   if (!opts.enabled) return false
   if (!Number.isFinite(opts.satoshis)) return true

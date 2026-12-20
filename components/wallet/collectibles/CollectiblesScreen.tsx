@@ -12,15 +12,17 @@
  * wallets sent to this one (the `collectibles_inbox` message box).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FlatList, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@bsv/expo-wallet-toolbox/core/theme/ThemeContext'
-import { spacing, typography } from '@bsv/expo-wallet-toolbox/core/theme/tokens'
-import { Button } from '@bsv/expo-wallet-toolbox/ui/components/ui/Button'
+import { radii, spacing, typography } from '@bsv/expo-wallet-toolbox/core/theme/tokens'
+import { collectionPreferenceId, itemPreferenceId, setWalletPreference } from '@bsv/expo-wallet-toolbox/core/permissions/walletPreferences'
 import ScreenGradient from '@bsv/expo-wallet-toolbox/ui/components/ui/ScreenGradient'
+import { Button } from '@bsv/expo-wallet-toolbox/ui/components/ui/Button'
 import { showToast } from '@bsv/expo-wallet-toolbox/ui/components/ui/Toast'
 import {
   COLLECTION_SORTS,
@@ -41,7 +43,7 @@ import { NoMatchArt } from '@/components/art/NoMatchArt'
 import { ErrorArt } from '@/components/art/ErrorArt'
 import WalletLockNotice from '@bsv/expo-wallet-toolbox/ui/components/security/WalletLockNotice'
 import { useLocalStorage } from '@bsv/expo-wallet-toolbox/core/context/LocalStorageProvider'
-import { useHeaderScroll } from '@bsv/expo-wallet-toolbox/ui/components/ui/ScreenHeader'
+import { HeaderIconButton, useHeaderScroll } from '@bsv/expo-wallet-toolbox/ui/components/ui/ScreenHeader'
 import { WalletScreenHeader } from '@/components/wallet/WalletScreenHeader'
 import { useCollectibles } from './useCollectibles'
 import {
@@ -55,8 +57,9 @@ import {
   SortChip,
   Stats
 } from './CollectiblesParts'
-import { CollectibleViewer, type ViewerToast } from './CollectibleViewer'
-import { BurnCollectibleSheet, ReceiveSigilSheet, SendCollectibleSheet } from './CollectibleActions'
+import { CollectibleViewer, type HideChoice, type ViewerToast } from './CollectibleViewer'
+import { BurnCollectibleSheet, ReceiveCollectibleSheet, SendCollectibleSheet } from './CollectibleActions'
+import { currentIdentityKey } from '@bsv/expo-wallet-toolbox/core/permissions/store'
 
 /** A collection's own screen (app/collectibles/[collection].tsx). */
 const collectionHref = (id: string) => `/collectibles/${encodeURIComponent(id)}` as Href
@@ -149,6 +152,19 @@ export function CollectiblesScreen({ collectionId }: { collectionId?: string }) 
   const onToast = useCallback((toast: Omit<ViewerToast, 'id'>) => setViewerToast({ ...toast, id: ++toastId.current }), [])
 
   /** After a send or burn: the item has gone, so the viewer moves on to its neighbour (or closes). */
+  /** Out of view, kept in the wallet: the viewer moves on, and the toast can undo it. */
+  const hide = (item: Collectible, what: HideChoice) => {
+    const id = what === 'item' ? itemPreferenceId(item.outpoint) : collectionPreferenceId(item.collectionId)
+    const group = what === 'spam' ? 'spam' : 'hidden'
+    setWalletPreference(group, id, true)
+    setItemParam(null)
+    const text = what === 'item' ? t('collect_hidden_item') : what === 'spam' ? t('collect_marked_spam') : t('collect_hidden_collection')
+    setTimeout(
+      () => showToast(text, { type: 'success', action: { label: t('undo'), onPress: () => setWalletPreference(group, id, false) } }),
+      400
+    )
+  }
+
   const afterMove = (item: Collectible, message: { text: string; type: 'success' | 'info' }) => {
     const index = browseList.findIndex(row => row.outpoint === item.outpoint)
     const neighbour = browseList[index + 1] ?? browseList[index - 1]
@@ -202,6 +218,13 @@ export function CollectiblesScreen({ collectionId }: { collectionId?: string }) 
   const count = collection ? shownItems.length : shownCollections.length
   const showToolbar = data.items.length > 0 && (!collectionId || !!collection)
 
+  // Receive a collectible: the empty state's button, and a + in the header once there are some
+  const canReceive = data.ready && chain !== 'scaletest'
+  const receiveButton =
+    canReceive && data.items.length > 0 ? (
+      <HeaderIconButton icon="add" onPress={() => setReceiving(true)} accessibilityLabel={t('collect_receive_title')} testID="collectibles-receive" />
+    ) : undefined
+
   const notices = (
     <>
       {data.received > 0 && (
@@ -237,9 +260,6 @@ export function CollectiblesScreen({ collectionId }: { collectionId?: string }) 
         </Text>
       ) : null}
       {notices}
-      {!collectionId && data.ready && chain !== 'scaletest' && (
-        <Button variant="secondary" icon="download-outline" label={t('collect_sigil_receive')} onPress={() => setReceiving(true)} />
-      )}
       {showToolbar && !collection && data.loaded && (
         <Stats collections={collections.length} items={data.items.length} locale={locale} />
       )}
@@ -273,7 +293,13 @@ export function CollectiblesScreen({ collectionId }: { collectionId?: string }) 
         action={{ label: t('collect_try_again'), onPress: () => void data.reload() }}
       />
     )
-  else if (!data.items.length) empty = <EmptyState art={<CollectiblesArt />} title={t('collect_empty_title')} body={t('collect_empty_body')} />
+  else if (!data.items.length) empty = (
+      <EmptyState
+        art={<CollectiblesArt />}
+        title={t('collect_empty_title')}
+        body={t('collect_empty_body')}
+      />
+    )
   else if (collectionId && !collection)
     empty = (
       <EmptyState
@@ -293,6 +319,22 @@ export function CollectiblesScreen({ collectionId }: { collectionId?: string }) 
       />
     )
 
+  // Hidden items: the way back for anything hidden or marked as spam (root list only)
+  const hiddenLink =
+    !collectionId && data.hidden.length > 0 ? (
+      <Pressable
+        onPress={() => router.push('/collectibles/hidden' as never)}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.hiddenLink, { backgroundColor: pressed ? colors.fillSecondary : colors.fillTertiary }]}
+      >
+        <Ionicons name="eye-off-outline" size={18} color={colors.textSecondary} />
+        <Text style={[typography.subhead, { color: colors.textPrimary, flex: 1 }]}>
+          {t('collect_hidden_count', { count: data.hidden.length, n: data.hidden.length.toLocaleString(locale) })}
+        </Text>
+        <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+      </Pressable>
+    ) : null
+
   const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={colors.textSecondary} />
   const listProps = {
     onScroll,
@@ -301,6 +343,7 @@ export function CollectiblesScreen({ collectionId }: { collectionId?: string }) 
     columnWrapperStyle: styles.column,
     contentContainerStyle: [styles.content, { paddingBottom: insets.bottom + spacing.xxxl }],
     ListHeaderComponent: header,
+    ListFooterComponent: hiddenLink,
     ListEmptyComponent: <View style={styles.empty}>{empty}</View>,
     refreshControl,
     keyboardShouldPersistTaps: 'handled' as const,
@@ -346,15 +389,25 @@ export function CollectiblesScreen({ collectionId }: { collectionId?: string }) 
       {collectionId ? (
         <WalletScreenHeader title={collection?.name ?? t('collect_title')} scrolled={scrolled} />
       ) : (
-        <WalletScreenHeader title={t('collect_title')} scrolled={scrolled} />
+        <WalletScreenHeader title={t('collect_title')} scrolled={scrolled} trailing={receiveButton} />
       )}
       {grid}
+      {canReceive && data.loaded && !data.items.length && !collectionId && (
+        <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: Math.max(insets.bottom, spacing.lg) }}>
+          <Button label={t('collect_receive_title')} onPress={() => setReceiving(true)} testID="collectibles-receive" />
+        </View>
+      )}
       {receiving && data.wallet && (
-        <ReceiveSigilSheet
+        <ReceiveCollectibleSheet
           key={chain}
           wallet={data.wallet}
           originator={data.originator}
           chain={chain}
+          identityKey={currentIdentityKey()}
+          onShowIdentifier={() => {
+            setReceiving(false)
+            router.push('/identifier' as never)
+          }}
           onClose={() => setReceiving(false)}
           onImported={() => {
             setReceiving(false)
@@ -373,6 +426,7 @@ export function CollectiblesScreen({ collectionId }: { collectionId?: string }) 
         onClose={() => setItemParam(null)}
         onSend={setSending}
         onBurn={setBurning}
+        onHide={hide}
         onOpenCollection={
           collectionId
             ? undefined
@@ -414,5 +468,15 @@ const styles = StyleSheet.create({
   headerBlock: { paddingHorizontal: GRID_PADDING, paddingTop: spacing.sm, paddingBottom: spacing.xs, gap: spacing.lg },
   subtitle: { ...typography.subhead },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  empty: { flex: 1, justifyContent: 'center' }
+  empty: { flex: 1, justifyContent: 'center' },
+  hiddenLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginHorizontal: GRID_PADDING,
+    marginTop: spacing.lg,
+    paddingHorizontal: spacing.md,
+    minHeight: 48,
+    borderRadius: radii.lg
+  }
 })

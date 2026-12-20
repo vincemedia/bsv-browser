@@ -2,7 +2,7 @@ import { LockingScript, PrivateKey, ProtoWallet, Transaction, Utils, type Wallet
 import { relockSigil } from '@bsv/expo-wallet-toolbox/core/collectibles/sigil'
 import { toCollectible } from '@bsv/expo-wallet-toolbox/core/collectibles/collectiblesModel'
 import { wocFetch } from '@bsv/expo-wallet-toolbox/core/pay/rails/address'
-import { importSigil, sigilAddress } from '../components/wallet/collectibles/sigilImport'
+import { importSigil, sigilAddress, twetchCollections } from '../components/wallet/collectibles/sigilImport'
 import fox from './fixtures/apuFox1469.json'
 
 jest.mock('@bsv/expo-wallet-toolbox/core/pay/rails/address', () => ({
@@ -67,7 +67,7 @@ it('rejects a token already spent in the mempool', async () => {
   expect(wallet.internalizeAction).not.toHaveBeenCalled()
 })
 
-it.each([1469, 1470])('checks the indexed outpoint against the linked collection and serial %i', async number => {
+it.each([1469, 1470])('checks the indexed outpoint against the selected collection and serial %i', async number => {
   const { wallet, id, fetch } = await setup()
   const contract = '032d07205bb89fc56081925a9cfa6a486a4f32d2620e7c4812a43b79a2c554a7'
   const previous = global.fetch
@@ -78,9 +78,30 @@ it.each([1469, 1470])('checks the indexed outpoint against the linked collection
     fetch.mockResolvedValueOnce({
       ok: true, json: async () => ({ result: [{ tx_hash: id, tx_pos: 1, isSpentInMempoolTx: false }] })
     })
-    const result = importSigil(wallet, 'admin', 'main', `https://twetch.com/market/${contract}?token=${number}`)
+    const result = importSigil(wallet, 'admin', 'main', { contract, number })
     if (number === 1469) await expect(result).resolves.toBeUndefined()
-    else await expect(result).rejects.toThrow(/market link/)
+    else await expect(result).rejects.toThrow(/selected token/)
     expect(wallet.internalizeAction).toHaveBeenCalledTimes(number === 1469 ? 1 : 0)
   } finally { global.fetch = previous }
+})
+
+it('loads the public collection picker across pages without sending wallet details', async () => {
+  const previous = global.fetch
+  const id = 'a'.repeat(64)
+  const request = jest.fn()
+    .mockResolvedValueOnce({ ok: true, json: async () => ({
+      data: [{ name: 'Invalid', contractAddress: 'invalid' }], nextCursor: 'next/+'
+    }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({
+      data: [{ name: 'Foxes', contractAddress: id }], nextCursor: null
+    }) })
+  global.fetch = request
+  try {
+    const signal = new AbortController().signal
+    await expect(twetchCollections(signal)).resolves.toEqual([{ id, name: 'Foxes' }])
+    expect(request).toHaveBeenLastCalledWith('https://api.twetch.com/v1/market/collections?cursor=next%2F%2B',
+      { credentials: 'omit', redirect: 'error', signal })
+  } finally {
+    global.fetch = previous
+  }
 })

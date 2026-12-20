@@ -1,9 +1,11 @@
 // stores/securityStore.ts
+import { isTrustedRecipient, walletPreferencesNow } from '@bsv/expo-wallet-toolbox/core/permissions/walletPreferences'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as LocalAuthentication from 'expo-local-authentication'
 import { makeAutoObservable, reaction, runInAction } from 'mobx'
 import { isAppLockTimeout, type AppLockTimeout } from '@/utils/appLockTiming'
 import {
+  requiresUntrustedAuth,
   DEFAULT_PAYMENT_AUTH_THRESHOLD,
   isPaymentAuthThreshold,
   requiresPaymentAuth,
@@ -221,8 +223,13 @@ class SecurityStore {
   }
 
   /** The gate the wallet UI awaits before money moves. */
-  async authorizePayment({ satoshis, originator }: PaymentAuthArgs): Promise<boolean> {
+  async authorizePayment({ satoshis, originator, kind, recipient }: PaymentAuthArgs): Promise<boolean> {
     await this.ready
+    // Someone not marked as trusted: the device unlock first, whatever the amount (the profile's own setting).
+    const prefs = walletPreferencesNow()
+    if (requiresUntrustedAuth({ enabled: prefs.requireAuthUntrusted, kind, recipient, trusted: isTrustedRecipient(recipient, prefs) })) {
+      return this.authenticate(i18n.t('payment_auth_untrusted_prompt'))
+    }
     if (
       !requiresPaymentAuth({
         enabled: this.paymentAuthEnabled,

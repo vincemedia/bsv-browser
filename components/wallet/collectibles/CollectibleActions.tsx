@@ -10,9 +10,9 @@
  * Both are drawn inside the item viewer, so they sit over it.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
-import { importSigil, sigilAddress } from './sigilImport'
+import { importSigil, sigilAddress, twetchCollections } from './sigilImport'
 import { showToast } from '@bsv/expo-wallet-toolbox/ui/components/ui/Toast'
 import { StatusBar } from 'expo-status-bar'
 import { Ionicons } from '@expo/vector-icons'
@@ -169,6 +169,11 @@ export function SendCollectibleSheet({
 
   const fee = item ? estimateMoveFee(item.lockingScript.length / 2, DEFAULT_FEE_RATE, item.sigil ? CONTRACT_PUSH_BYTES : 0) : 0
 
+  // Toolbox 2 can resolve legacy Paymail for BSV payments only.
+  const paymailOnly = recipient.target?.kind === 'paymail'
+  const checkingPaymail = !recipient.target && recipient.paymailCheck.state === 'checking'
+  const recipientProblem = paymailOnly ? t('collect_send_who_invalid') : problem
+
   const choose = async () => {
     const picked = recipient.target
     setError('')
@@ -243,7 +248,9 @@ export function SendCollectibleSheet({
         <RecipientField
           selectedIdentity={recipient.selectedIdentity}
           inputText={recipient.inputText}
-          target={recipient.target}
+          target={paymailOnly ? null : recipient.target}
+          paymailCheck={recipient.paymailCheck}
+          onRetryPaymailCheck={recipient.retryPaymailCheck}
           inlineError={recipient.inlineError}
           isSearching={recipient.isSearching}
           searchResults={rows}
@@ -263,7 +270,7 @@ export function SendCollectibleSheet({
           }}
           onOpenScanner={recipient.openScanner}
           recentLabel={t('contacts_recent')}
-          statusOverride={problem ? { text: problem, tone: 'error' } : undefined}
+          statusOverride={recipientProblem ? { text: recipientProblem, tone: 'error' } : undefined}
         />
         {!problem && !recipient.target && !recipient.inlineError ? (
           <Text style={[styles.help, { color: colors.textSecondary }]}>{t('collect_send_who_help')}</Text>
@@ -323,7 +330,7 @@ export function SendCollectibleSheet({
             <Button
               label={t('collect_continue')}
               onPress={() => void choose()}
-              disabled={!recipient.inputText.trim()}
+              disabled={!recipient.inputText.trim() || paymailOnly || checkingPaymail}
               fullWidth
             />
           ) : (
@@ -481,31 +488,54 @@ export function BurnCollectibleSheet({
   )
 }
 
-export function ReceiveSigilSheet({ wallet, originator, chain, onClose, onImported }: {
+export function ReceiveCollectibleSheet({ wallet, originator, chain, identityKey, onShowIdentifier, onClose, onImported }: {
   wallet: WalletInterface
   originator: string
   chain: AppChain
+  /** this profile's identifier, for whoever is sending from a wallet */
+  identityKey: string
+  /** opens the identifier's own screen (QR code, share) */
+  onShowIdentifier: () => void
   onClose: () => void
   onImported: () => void
 }) {
   const { t } = useTranslation()
   const { colors } = useTheme()
+  const [expanded, setExpanded] = useState(false)
+  const [catalogue, setCatalogue] = useState<Awaited<ReturnType<typeof twetchCollections>>>([])
+  const [query, setQuery] = useState('')
+  const [contract, setContract] = useState('')
+  const [serial, setSerial] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const [failed, setFailed] = useState(false)
+  const matches = catalogue.filter(row => row.name.toLowerCase().includes(query.trim().toLowerCase()))
+  const location = chain === 'main'
+    ? contract && /^\d{1,9}$/.test(serial) ? { contract, number: Number(serial) } : ''
+    : serial.trim()
   const [destination, setDestination] = useState<{ wallet: WalletInterface; chain: AppChain; address: string }>()
   const address = destination?.wallet === wallet && destination.chain === chain ? destination.address : ''
-  const [location, setLocation] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   useEffect(() => {
+    if (!expanded) return
+    const controller = new AbortController()
     let active = true
+    setFailed(false)
+    if (chain === 'main') {
+      void twetchCollections(controller.signal).then(
+        rows => { if (active) setCatalogue(rows) },
+        () => { if (active) setFailed(true) }
+      )
+    }
     void sigilAddress(wallet, originator, chain).then(
       address => { if (active) setDestination({ wallet, chain, address }) },
-      () => { if (active) setError(true) }
+      () => { if (active) setFailed(true) }
     )
-    return () => { active = false }
-  }, [wallet, originator, chain])
+    return () => { active = false; controller.abort() }
+  }, [wallet, originator, chain, expanded, attempt])
 
   const receive = async () => {
-    if (busy || !address) return
+    if (busy || !address || !location) return
     setBusy(true)
     setError(false)
     try {
@@ -517,9 +547,9 @@ export function ReceiveSigilSheet({ wallet, originator, chain, onClose, onImport
       setBusy(false)
     }
   }
-  const copy = async () => {
+  const copy = async (text: string) => {
     try {
-      await Clipboard.setStringAsync(address)
+      await Clipboard.setStringAsync(text)
       showToast(t('collect_copied'), { type: 'success' })
     } catch {
       showToast(t('collect_copy_failed'), { type: 'error' })
@@ -528,25 +558,55 @@ export function ReceiveSigilSheet({ wallet, originator, chain, onClose, onImport
   return (
     <Sheet visible onClose={() => !busy && onClose()} fitContent heightPercent={0.9}>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={[styles.burnTitle, { color: colors.textPrimary }]}>{t('collect_sigil_receive')}</Text>
-        <Text style={[styles.dd, { color: colors.textSecondary }]}>{t('collect_sigil_help')}</Text>
-        <Text selectable style={[styles.ddMono, { color: colors.textPrimary }]}>{address}</Text>
-        <Button variant="secondary" icon="copy-outline" label={t('collect_sigil_copy')} disabled={!address} onPress={() => void copy()} />
-        <TextInput
-          value={location}
-          onChangeText={setLocation}
-          placeholder={chain === 'main' ? t('collect_twetch_link') + ' / txid:vout' : 'txid / txid:vout'}
-          accessibilityLabel={chain === 'main' ? t('collect_twetch_link') + ' / txid:vout' : 'txid / txid:vout'}
-          placeholderTextColor={colors.textSecondary}
-          autoCapitalize="none"
-          autoCorrect={false}
-          editable={!busy}
-          style={[styles.input, { color: colors.textPrimary, backgroundColor: colors.fill }]}
-        />
-        {error && <Text accessibilityRole="alert" style={[styles.error, { color: colors.error }]}>{t('collect_sigil_failed')}</Text>}
-        <View style={styles.burnActions}>
-          <Button label={t('collect_close')} variant="secondary" disabled={busy} onPress={onClose} style={styles.flex} />
-          <Button label={t('collect_sigil_import')} disabled={!address || !location.trim() || busy} loading={busy} onPress={() => void receive()} style={styles.flex} />
+        <Text accessibilityRole="header" style={[styles.burnTitle, { color: colors.textPrimary }]}>{t('collect_receive_title')}</Text>
+        <View style={styles.field}>
+          <Text style={[styles.ddStrong, { color: colors.textPrimary }]}>{t('collect_receive_wallet')}</Text>
+          <Text style={[styles.dd, { color: colors.textSecondary }]}>{t('collect_receive_wallet_body')}</Text>
+          {!!identityKey && (
+            <Text style={[styles.ddMono, { color: colors.textPrimary }]} accessibilityLabel={identityKey}>
+              {identityKey.slice(0, 14)}…{identityKey.slice(-10)}
+            </Text>
+          )}
+          <Button label={t('collect_receive_copy_id')} icon="copy-outline" disabled={!identityKey || busy} onPress={() => void copy(identityKey)} />
+          <Button label={t('collect_receive_show_qr')} icon="qr-code-outline" variant="secondary" disabled={busy} onPress={onShowIdentifier} />
+        </View>
+        <View style={[styles.field, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.fill, paddingTop: spacing.md }]}>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded }} disabled={busy}
+            style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }} onPress={() => setExpanded(!expanded)}>
+            <Text style={[styles.ddStrong, { flex: 1, color: colors.textPrimary }]}>{chain === 'main' ? t('collect_receive_twetch') : 'Sigil'}</Text>
+            <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSecondary} />
+          </Pressable>
+          {expanded && (
+            <>
+              <Text style={[styles.dd, { color: colors.textSecondary }]}>{chain === 'main' ? t('collect_sigil_help') : 'Sigil · txid:vout'}</Text>
+              <Text selectable style={[styles.ddMono, { color: colors.textPrimary }]}>{address}</Text>
+              <Button variant="secondary" size="small" icon="copy-outline" label={t('collect_sigil_copy')} disabled={!address} onPress={() => void copy(address)} style={styles.stepButton} />
+              {failed && <Button variant="secondary" label={t('collect_try_again')} onPress={() => setAttempt(attempt + 1)} />}
+              {chain === 'main' && (
+                <>
+                  <TextInput value={query} editable={!busy} autoCorrect={false}
+                    onChangeText={value => { setQuery(value); setContract(''); setError(false) }}
+                    placeholder={t('collect_search_collections')} accessibilityLabel={t('collect_search_collections')}
+                    placeholderTextColor={colors.textSecondary} style={[styles.input, { color: colors.textPrimary, backgroundColor: colors.fill }]} />
+                  {!contract && <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{ maxHeight: 160 }}>{matches.map(row => (
+                    <Pressable key={row.id} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}
+                      onPress={() => { setContract(row.id); setQuery(row.name) }}>
+                      <Text style={[styles.ddStrong, { color: colors.textPrimary }]}>{row.name}</Text>
+                    </Pressable>
+                  ))}</ScrollView>}
+                  {!matches.length && catalogue.length > 0 && <Text style={{ color: colors.textSecondary }}>{t('collect_no_match')}</Text>}
+                </>
+              )}
+              {(!!contract || chain !== 'main') && (
+                <TextInput value={serial} editable={!busy} onChangeText={value => { setSerial(value); setError(false) }}
+                  keyboardType={chain === 'main' ? 'number-pad' : 'default'} autoCapitalize="none" autoCorrect={false}
+                  placeholder={chain === 'main' ? t('collect_number') : 'txid:vout'} accessibilityLabel={chain === 'main' ? t('collect_number') : 'txid:vout'}
+                  placeholderTextColor={colors.textSecondary} style={[styles.input, { color: colors.textPrimary, backgroundColor: colors.fill }]} />
+              )}
+              {error && <Text accessibilityRole="alert" style={[styles.error, { color: colors.error }]}>{t('collect_sigil_failed')}</Text>}
+              <Button label={t('collect_receive_add')} disabled={!address || !location || busy} loading={busy} onPress={() => void receive()} />
+            </>
+          )}
         </View>
       </ScrollView>
     </Sheet>
@@ -555,6 +615,7 @@ export function ReceiveSigilSheet({ wallet, originator, chain, onClose, onImport
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
+  stepButton: { alignSelf: 'flex-start' },
   body: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xxl, gap: spacing.lg },
   footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xxl },
   thing: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radii.lg },

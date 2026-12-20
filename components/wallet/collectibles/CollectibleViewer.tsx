@@ -47,6 +47,9 @@ import { frequency, rarestFirst, stats } from '@bsv/expo-wallet-toolbox/core/col
 import { CollectibleImage } from './CollectibleImage'
 import { monoFont, nameAlign } from './CollectiblesParts'
 
+/** Hide one item, its whole collection, or mark the collection as spam (all reversible). */
+export type HideChoice = 'item' | 'collection' | 'spam'
+
 export interface ViewerToast {
   id: number
   text: string
@@ -65,6 +68,7 @@ export function CollectibleViewer({
   onClose,
   onSend,
   onBurn,
+  onHide,
   onOpenCollection,
   toast,
   onToast,
@@ -79,6 +83,8 @@ export function CollectibleViewer({
   onClose: () => void
   onSend: (item: Collectible) => void
   onBurn: (item: Collectible) => void
+  /** hide the item or its collection, or mark the collection as spam; leave out to offer none */
+  onHide?: (item: Collectible, what: HideChoice) => void
   /** the collection link above the name; leave out when already in that collection */
   onOpenCollection?: (item: Collectible) => void
   /** a short message over the pages (the app's toasts sit under this modal) */
@@ -176,6 +182,7 @@ export function CollectibleViewer({
                         receivedAt={receivedAt}
                         onSend={onSend}
                         onBurn={onBurn}
+                        onHide={onHide}
                         onOpenCollection={onOpenCollection}
                         onToast={onToast}
                       />
@@ -225,6 +232,7 @@ function ItemPage({
   receivedAt,
   onSend,
   onBurn,
+  onHide,
   onOpenCollection,
   onToast
 }: {
@@ -233,6 +241,7 @@ function ItemPage({
   receivedAt: ReceivedAt
   onSend: (item: Collectible) => void
   onBurn: (item: Collectible) => void
+  onHide?: (item: Collectible, what: HideChoice) => void
   onOpenCollection?: (item: Collectible) => void
   onToast: (toast: Omit<ViewerToast, 'id'>) => void
 }) {
@@ -312,6 +321,15 @@ function ItemPage({
           <Text style={[styles.infoText, { color: colors.textPrimary }]}>{t('collect_cant_move')}</Text>
         </View>
       )}
+
+      {/* Out of view, not out of the wallet: the reversible choice, beside the one that isn't */}
+      {onHide ? (
+        <View style={styles.hideRow}>
+          <Button label={t('collect_hide')} icon="eye-off-outline" variant="secondary" size="small" onPress={() => onHide(item, 'item')} />
+          <Button label={t('collect_hide_collection')} icon="albums-outline" variant="secondary" size="small" onPress={() => onHide(item, 'collection')} />
+          <Button label={t('collect_mark_spam')} icon="alert-circle-outline" variant="secondary" size="small" onPress={() => onHide(item, 'spam')} />
+        </View>
+      ) : null}
 
       <Section title={t('collect_details')}>
         <View style={[styles.card, { backgroundColor: colors.surfaceRaised }]}>
@@ -518,6 +536,7 @@ const styles = StyleSheet.create({
   traitValue: { ...typography.subhead, fontWeight: '600' },
   historyRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: spacing.md },
   chainButton: { alignSelf: 'flex-start' },
+  hideRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
   toastWrap: { position: 'absolute', left: spacing.lg, right: spacing.lg, alignItems: 'center', zIndex: 100 },
   toast: {
     flexDirection: 'row',

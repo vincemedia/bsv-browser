@@ -254,6 +254,18 @@ describe('XR-011: backup chunk appData', () => {
     receiveIssuedDates: ['2026-08-01', '2026-09-01']
   }
 
+  it('keeps wallet settings, contacts and appearance together in a toolbox 2 backup', async () => {
+    const key = testEncryptionKey(KEY, 'main')
+    const snapshot = {
+      ...appData,
+      settings: JSON.stringify({ v: 1, savedAt: 100, txNotes: { tx1: 'Rent' }, hideBalance: true }),
+      contacts: JSON.stringify([{ identityKey: '02aa', name: 'Ana' }]),
+      walletLook: JSON.stringify({ avatarPortrait: 'whale' })
+    }
+    const entry = await encodeChunk(key, chunkWithBinary(), 'main', undefined, snapshot)
+    expect((await decodeEntry(key, entry, 'main')).appData).toEqual(snapshot)
+  })
+
   it('round-trips the contacts in appData, encrypted with the rest', async () => {
     const w = testEncryptionKey(KEY, 'main')
     const withContacts = {

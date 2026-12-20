@@ -7,7 +7,7 @@
  * refresh) also take in collectibles other wallets delivered to this one's `collectibles_inbox`,
  * and retry sends whose delivery didn't go through.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
+import { useMemo, useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import type { WalletInterface } from '@bsv/sdk'
 import { useWallet, useWalletManagers, useWalletStatus } from '@bsv/expo-wallet-toolbox/core/context/WalletContext'
@@ -24,6 +24,7 @@ import {
   type Inbox,
   type PendingDelivery
 } from '@bsv/expo-wallet-toolbox/core/collectibles/collectiblesWallet'
+import { outOfViewCollectibles, useWalletPreferences, visibleCollectibles } from '@bsv/expo-wallet-toolbox/core/permissions/walletPreferences'
 
 interface Snapshot {
   items: Collectible[]
@@ -172,8 +173,16 @@ export function useCollectibles() {
     if (key) publish(key, { received: 0 })
   }, [])
 
+  // Hidden and spam collectibles stay in the wallet but out of every list (Hidden items shows them).
+  const prefs = useWalletPreferences()
+  const items = useMemo(() => visibleCollectibles(snapshot.items, prefs), [snapshot.items, prefs])
+  const hidden = useMemo(() => outOfViewCollectibles(snapshot.items, prefs), [snapshot.items, prefs])
+
   return {
     ...snapshot,
+    items,
+    /** out of view by the person's choice: each with whether it was marked as spam */
+    hidden,
     /** No wallet yet (still building, or none): nothing to read. */
     ready: !!wallet,
     reload,

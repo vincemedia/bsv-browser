@@ -62,6 +62,7 @@ import { EmptyState } from '@/components/art/EmptyState'
 import { NoMatchArt } from '@/components/art/NoMatchArt'
 import contentBlockingStore from '@/stores/contentBlockingStore'
 import dangerousSitesStore from '@/stores/dangerousSitesStore'
+import { setRequireAuthUntrusted, useWalletPreferences } from '@bsv/expo-wallet-toolbox/core/permissions/walletPreferences'
 import { hasWebCredentials, openPasswordManagerSettings } from '@/modules/web-credentials'
 import { canBlockContent } from '@/modules/key-commands'
 import { canSetDefaultBrowser, isDefaultBrowser, requestDefaultBrowser } from '@/modules/browser-actions'
@@ -172,6 +173,13 @@ const BrowserSettingsBase: React.FC = () => {
     onChange: (mode: string) => appearanceStore.setMode(mode as AppearanceMode)
   }
   const { lockAfterChoice, payAuthChoice, setAppLock, setPaymentAuth } = useSecurityControls()
+  // Per profile: the device unlock before paying anyone not marked as trusted. Turning it
+  // off takes the unlock too, as the other protections do.
+  const walletPrefs = useWalletPreferences()
+  const setUntrustedAuth = async (on: boolean) => {
+    if (!on && !(await securityStore.authenticate(t('payment_auth_change_prompt')))) return
+    setRequireAuthUntrusted(on)
+  }
   const showDefaultBrowser = canSetDefaultBrowser && !isDefaultBrowser()
   // "<profile> Settings": the row into the active profile's own settings
   const { profiles, activeProfile } = useWallet()
@@ -406,6 +414,19 @@ const BrowserSettingsBase: React.FC = () => {
       toggle: {
         value: securityStore.paymentAuthEnabled,
         onChange: v => void setPaymentAuth(v),
+        disabled: securityStore.authInFlight
+      }
+    },
+    {
+      key: 'payauthuntrusted',
+      label: t('payment_auth_untrusted'),
+      section: t('settings_security_section'),
+      icon: 'shield-checkmark-outline',
+      subtitle: t('payment_auth_untrusted_subtitle'),
+      terms: 'trusted recipient contact new person face id fingerprint payment',
+      toggle: {
+        value: walletPrefs.requireAuthUntrusted,
+        onChange: v => void setUntrustedAuth(v),
         disabled: securityStore.authInFlight
       }
     },
@@ -922,6 +943,14 @@ const BrowserSettingsBase: React.FC = () => {
             onChange={payAuthChoice.onChange}
           />
         ) : null}
+        <SwitchRow
+          label={t('payment_auth_untrusted')}
+          subtitle={t('payment_auth_untrusted_subtitle')}
+          icon="shield-checkmark-outline"
+          value={walletPrefs.requireAuthUntrusted}
+          disabled={securityStore.authInFlight}
+          onChange={v => void setUntrustedAuth(v)}
+        />
         <SwitchRow
           label={t('hide_in_app_switcher')}
           subtitle={t('hide_in_app_switcher_subtitle')}
