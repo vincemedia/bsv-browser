@@ -20,6 +20,8 @@ export class UIStore {
   // reads this for the KeyboardAvoidingView `enabled` prop; AddressBar + the
   // useAddressBarAnimation hook read/write it for the focus-driven bar position.
   addressFocused = false
+  browserSheetOpen = false
+  setBrowserSheetOpen(value: boolean) { this.browserSheetOpen = value }
 
   // JS-thread mirror of the address bar's vertical position (top vs bottom),
   // flipped by useAddressBarAnimation. Browser reads it for the WebView bottom

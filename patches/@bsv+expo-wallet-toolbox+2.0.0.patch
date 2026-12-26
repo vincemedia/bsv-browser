@@ -14182,10 +14182,18 @@ index a81a7c5..184f8fb 100644
 +  body: { ...typography.subhead, textAlign: 'center', marginBottom: spacing.sm }
  })
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/NearbyFlow.tsx b/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/NearbyFlow.tsx
-index 0dd0231..491475f 100644
+index 0dd0231..3cf2150 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/NearbyFlow.tsx
 +++ b/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/NearbyFlow.tsx
-@@ -118,8 +118,10 @@ import { userFacingPayError } from '../../../core/pay/userError'
+@@ -93,6 +93,7 @@
+  *             easings.out. Nothing eases in; nothing starts from scale(0).
+  */
+
++import { invitation } from '../../../../../../components/feedback/invitation'
+ import { POS_PREFIX, decodePaymentRequest } from '../../../core/pos/protocol'
+ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+ import {
+@@ -118,8 +119,10 @@ import { userFacingPayError } from '../../../core/pay/userError'
  
  import QRScanner from '../QRScanner'
  import AmountDisplay from '../wallet/AmountDisplay'
@@ -14196,7 +14204,7 @@ index 0dd0231..491475f 100644
  import AvailableBalance from './AvailableBalance'
  import { PayAmountField, PayField, RecipientSummary } from './PayForm'
  import PaymentQrDisplay from './PaymentQrDisplay'
-@@ -196,51 +198,18 @@ import type { AmountInputAsset } from '../wallet/AmountInput'
+@@ -196,51 +199,18 @@ import type { AmountInputAsset } from '../wallet/AmountInput'
  import type { DismissTarget } from '../../dismissTarget'
  
  /**
@@ -14256,7 +14264,7 @@ index 0dd0231..491475f 100644
  /**
   * expo-router is required lazily rather than imported at module scope: this
   * file is barrel-exported from the package's `ui` entry point, and a static
-@@ -2262,6 +2231,9 @@ function NearbyFlow({
+@@ -2262,6 +2232,9 @@ function NearbyFlow({
          return
        }
      }
@@ -14266,7 +14274,23 @@ index 0dd0231..491475f 100644
      setPhase('send_working')
  
      const registry = abortsRef.current
-@@ -3034,8 +3006,7 @@ function NearbyFlow({
+@@ -2581,6 +2554,7 @@ function NearbyFlow({
+       // send-max (`payAmount` carries the sentinel). On the token path the
+       // figure is 0: the output's 1 satoshi (BRC-92) is not the payment,
+       // `built.tokenAmount` is, and the receipt writer sets its text.
++      if (!session.asset && outcome.broadcast !== 'pending') void invitation.completed('payment')
+       setSettledAmount(session.asset ? 0 : built.satoshis)
+       if (session.asset) {
+         // W5: the positive ack is the ACK. The receipt opens as "settling",
+@@ -2732,6 +2706,7 @@ function NearbyFlow({
+         if (celebrate) setNotice({ text: t('local_pay_broadcast_pending'), tone: 'warning' })
+       }
+       if (celebrate) {
++        if (!session.asset && outcome.kind === 'sent' && outcome.broadcast !== 'pending') void invitation.completed('payment')
+         setSettledAmount(session.asset ? 0 : built.satoshis)
+         // The receipt opens as "settling"; the writer's own settleNow is what
+         // may settle it (W5: tapping Done is this rail's ACK).
+@@ -3034,8 +3009,7 @@ function NearbyFlow({
          style={[
            styles.notice,
            {
@@ -14276,7 +14300,7 @@ index 0dd0231..491475f 100644
            }
          ]}
          accessibilityRole="text"
-@@ -3060,8 +3031,8 @@ function NearbyFlow({
+@@ -3060,8 +3034,8 @@ function NearbyFlow({
              straight to naming an amount. */}
        {phase === 'entry' && initialRole === 'payer' && (
          <Animated.View entering={settleIn} style={styles.stage}>
@@ -14287,7 +14311,7 @@ index 0dd0231..491475f 100644
            </View>
            <View style={styles.gapLg} />
            {phaseTitle(t('local_pay_scan_qr'))}
-@@ -3171,7 +3142,7 @@ function NearbyFlow({
+@@ -3171,7 +3145,7 @@ function NearbyFlow({
            <View style={styles.gapLg} />
  
            {sessionQr && !sessionQrBroken ? (
@@ -14296,7 +14320,7 @@ index 0dd0231..491475f 100644
                <View style={styles.qrPlate}>
                  {/* onError is mandatory: without it the encoder rethrows from
                        render and the app-level ErrorBoundary swallows the app. */}
-@@ -3189,7 +3160,7 @@ function NearbyFlow({
+@@ -3189,7 +3163,7 @@ function NearbyFlow({
              // Error state for this data area. The session cannot be handed
              // over at all, so the only way forward is a fresh one.
              <View
@@ -14305,7 +14329,7 @@ index 0dd0231..491475f 100644
                accessibilityRole="alert"
              >
                <CircleAlert size={28} color={colors.error} />
-@@ -3216,7 +3187,7 @@ function NearbyFlow({
+@@ -3216,7 +3190,7 @@ function NearbyFlow({
                ) : (
                  <Animated.View
                    entering={fadeIn}
@@ -14314,7 +14338,7 @@ index 0dd0231..491475f 100644
                    accessibilityRole="alert"
                  >
                    <CircleAlert size={16} color={colors.error} />
-@@ -3245,8 +3216,7 @@ function NearbyFlow({
+@@ -3245,8 +3219,7 @@ function NearbyFlow({
                    }
                    explainLabel={explainRadio?.label ?? ''}
                    {...(explainRadio && !err.networkDenied ? { onExplain: () => explainRadio.onPress(kind) } : {})}
@@ -14324,7 +14348,7 @@ index 0dd0231..491475f 100644
              </React.Fragment>
            ))}
  
-@@ -3354,8 +3324,7 @@ function NearbyFlow({
+@@ -3354,8 +3327,7 @@ function NearbyFlow({
                style={[
                  styles.noteInput,
                  {
@@ -14334,7 +14358,7 @@ index 0dd0231..491475f 100644
                    color: colors.textPrimary
                  }
                ]}
-@@ -3448,7 +3417,7 @@ function NearbyFlow({
+@@ -3448,7 +3420,7 @@ function NearbyFlow({
              <Text style={[styles.support, { color: colors.textSecondary }]}>{t('local_pay_animated_hint')}</Text>
            )}
            <View style={styles.gapLg} />
@@ -14343,7 +14367,7 @@ index 0dd0231..491475f 100644
              <View style={styles.qrPlate}>
                {/* onError is mandatory: without it an oversize payload rethrows
                      from render and the app-level ErrorBoundary swallows the app. */}
-@@ -3505,7 +3474,7 @@ function NearbyFlow({
+@@ -3505,7 +3477,7 @@ function NearbyFlow({
              under it carries the information and gets the weight. */}
        {phase === 'failed' && (
          <Animated.View entering={settleIn} style={styles.stage} accessibilityRole="alert">
@@ -14352,7 +14376,7 @@ index 0dd0231..491475f 100644
              <CircleAlert size={40} color={colors.error} />
            </View>
            <View style={styles.gapLg} />
-@@ -3549,7 +3518,7 @@ function NearbyFlow({
+@@ -3549,7 +3521,7 @@ function NearbyFlow({
        {phase === 'receive_wait' && hostedSession && sessionQr && !sessionQrBroken && embedded?.renderQr ? (
          embedded.renderQr(sessionQr)
        ) : phase === 'receive_wait' && hostedSession && sessionQr && !sessionQrBroken ? (
@@ -14361,7 +14385,7 @@ index 0dd0231..491475f 100644
            <View style={styles.qrPlate}>
              <QRCode
                value={sessionQr}
-@@ -3568,8 +3537,7 @@ function NearbyFlow({
+@@ -3568,8 +3540,7 @@ function NearbyFlow({
              {
                width: embeddedQrSize,
                height: embeddedQrSize,
@@ -14371,7 +14395,7 @@ index 0dd0231..491475f 100644
              }
            ]}
            accessibilityRole="alert"
-@@ -3602,7 +3570,7 @@ function NearbyFlow({
+@@ -3602,7 +3573,7 @@ function NearbyFlow({
              noticeBlock(notice)
            ) : (
              <View
@@ -14380,7 +14404,7 @@ index 0dd0231..491475f 100644
                accessibilityRole="alert"
              >
                <CircleAlert size={16} color={colors.error} />
-@@ -3916,9 +3884,8 @@ function Hosted<T>({ render, value }: { render: (value: T) => React.ReactNode; v
+@@ -3916,9 +3887,8 @@ function Hosted<T>({ render, value }: { render: (value: T) => React.ReactNode; v
  type Colors = ReturnType<typeof useTheme>['colors']
  type Styles = ReturnType<typeof makeStyles>
  
@@ -14391,7 +14415,7 @@ index 0dd0231..491475f 100644
    label,
    icon,
    onPress,
-@@ -3931,22 +3898,7 @@ function PrimaryButton({
+@@ -3931,22 +3901,7 @@ function PrimaryButton({
    onPress: () => void
    disabled?: boolean
  }) {
@@ -14415,7 +14439,7 @@ index 0dd0231..491475f 100644
  }
  
  /**
-@@ -4045,7 +3997,7 @@ function RadioNotice({
+@@ -4045,7 +4000,7 @@ function RadioNotice({
    onExplain?: () => void
  }) {
    return (
@@ -14424,7 +14448,7 @@ index 0dd0231..491475f 100644
        <Info size={16} color={colors.textSecondary} />
        <Text style={[styles.noticeText, { color: colors.textSecondary }]}>{label}</Text>
        {!!onExplain && (
-@@ -4063,9 +4015,8 @@ function RadioNotice({
+@@ -4063,9 +4018,8 @@ function RadioNotice({
    )
  }
  
@@ -14435,7 +14459,7 @@ index 0dd0231..491475f 100644
    label,
    icon,
    onPress,
-@@ -4079,26 +4030,21 @@ function SecondaryButton({
+@@ -4079,26 +4033,21 @@ function SecondaryButton({
    disabled?: boolean
  }) {
    return (
@@ -14469,7 +14493,7 @@ index 0dd0231..491475f 100644
    label,
    onPress
  }: {
-@@ -4108,15 +4054,7 @@ function CancelButton({
+@@ -4108,15 +4057,7 @@ function CancelButton({
    onPress: () => void
  }) {
    return (
@@ -14486,7 +14510,7 @@ index 0dd0231..491475f 100644
    )
  }
  
-@@ -4188,11 +4126,8 @@ function makeStyles() {
+@@ -4188,11 +4129,8 @@ function makeStyles() {
      qrCard: {
        backgroundColor: '#fff',
        padding: spacing.lg,
@@ -14500,7 +14524,7 @@ index 0dd0231..491475f 100644
      },
      qrPlate: { borderRadius: 4, overflow: 'hidden', backgroundColor: '#fff' },
      qrError: {
-@@ -4200,34 +4135,10 @@ function makeStyles() {
+@@ -4200,34 +4138,10 @@ function makeStyles() {
        alignItems: 'center',
        paddingVertical: spacing.xxxl,
        paddingHorizontal: spacing.lg,
@@ -14537,7 +14561,7 @@ index 0dd0231..491475f 100644
  
      // Concentric: track 10 = segment 8 + 2pt inset.
      segmentTrack: {
-@@ -4244,7 +4155,6 @@ function makeStyles() {
+@@ -4244,7 +4158,6 @@ function makeStyles() {
      noteInput: {
        ...typography.body,
        borderRadius: radii.md,
@@ -14545,7 +14569,7 @@ index 0dd0231..491475f 100644
        paddingHorizontal: spacing.md,
        paddingVertical: spacing.md
      },
-@@ -4257,8 +4167,7 @@ function makeStyles() {
+@@ -4257,8 +4170,7 @@ function makeStyles() {
        alignSelf: 'stretch',
        paddingVertical: spacing.md,
        paddingHorizontal: spacing.md,
@@ -15589,19 +15613,21 @@ index 552ea8a..4e1fb75 100644
      marginBottom: spacing.lg
    },
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/UniversalSend.tsx b/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/UniversalSend.tsx
-index ce2a5cd..067dff5 100644
+index ce2a5cd..937de1f 100644
 --- a/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/UniversalSend.tsx
 +++ b/node_modules/@bsv/expo-wallet-toolbox/ui/components/pay/UniversalSend.tsx
-@@ -17,7 +17,7 @@
+@@ -16,8 +16,9 @@
+  * shown only for addresses, where it is load-bearing — a user who pastes an
   * address expecting messaging-style delivery has effectively posted cash.
   */
++import { invitation } from '../../../../../../components/feedback/invitation'
  import React, { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useState, useRef } from 'react'
 -import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 +import { DeviceEventEmitter, Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
  import { useTranslation } from 'react-i18next'
  
  import QRScanner from '../QRScanner'
-@@ -31,8 +31,9 @@ import type { PayOutcome } from '../../../core/directpay/types'
+@@ -31,8 +32,9 @@ import type { PayOutcome } from '../../../core/directpay/types'
  import { userFacingPayError } from '../../../core/pay/userError'
  import { postE2eBroadcast } from '../../../core/e2e/broadcaster'
  import { isE2eBuild } from '../../../core/e2e/mode'
@@ -15612,7 +15638,7 @@ index ce2a5cd..067dff5 100644
  import { ConsequenceNote, PayAmountField, PayCta, PayField } from './PayForm'
  import PaymentSuccessOverlay from './PaymentSuccessOverlay'
  import ResultBanner from './ResultBanner'
-@@ -44,11 +45,22 @@ import { useRecipientInput, type RecipientTarget, type PeerPayRequest } from './
+@@ -44,11 +46,22 @@ import { useRecipientInput, type RecipientTarget, type PeerPayRequest } from './
  import { tokenSendCopy, tokenThrowCopy, type TokenSendCopy } from './tokenSendCopy'
  import { useAssetStatus, useMandala } from '../../hooks/useMandala'
  import { useSpendableBalance } from '../../hooks/useSpendableBalance'
@@ -15635,7 +15661,7 @@ index ce2a5cd..067dff5 100644
  import { createHandleRegistryClient } from '../../../core/identity/handleRegistry/client'
  import { cancelPaymailPayment, retryPaymailDelivery, sendViaPaymail } from '../../../core/pay/rails/paymail'
  import { paymailFailureOutcome, recipientSearchRoute } from '../../../core/pay/paymail/recipient'
-@@ -59,7 +71,6 @@ import {
+@@ -59,7 +72,6 @@ import {
    spacing,
    typography,
    radii,
@@ -15643,7 +15669,7 @@ index ce2a5cd..067dff5 100644
    formatSatoshisAsBsvDecimal,
    useWallet,
    useWalletManagers,
-@@ -85,6 +96,15 @@ import {
+@@ -85,6 +97,15 @@ import {
    makeListPeerPayAction
  } from '@bsv/expo-wallet-toolbox'
  import type { DismissTarget } from '../../dismissTarget'
@@ -15659,7 +15685,7 @@ index ce2a5cd..067dff5 100644
  
  /**
   * @expo/vector-icons' index barrel re-exports every icon set (AntDesign,
-@@ -168,7 +188,7 @@ function OutgoingSection({
+@@ -168,7 +189,7 @@ function OutgoingSection({
  
    return (
      <PayField labelKey="outgoing_payments">
@@ -15668,7 +15694,7 @@ index ce2a5cd..067dff5 100644
          {entries.map((entry, idx) => {
            const isRetrying = retryingId === entry.id
            const isLast = idx === entries.length - 1
-@@ -214,34 +234,28 @@ function OutgoingSection({
+@@ -214,34 +235,28 @@ function OutgoingSection({
                        : t('payment_not_delivered')}
                  </Text>
  
@@ -15717,7 +15743,7 @@ index ce2a5cd..067dff5 100644
                    </View>
                  )}
                </View>
-@@ -264,8 +278,8 @@ export interface UniversalSendHandle {
+@@ -264,8 +279,8 @@ export interface UniversalSendHandle {
  }
  
  export interface UniversalSendProps {
@@ -15728,7 +15754,7 @@ index ce2a5cd..067dff5 100644
    /** Prefilled amount in satoshis from a peerpay link or `?sats=`. */
    initialSats?: number
    /**
-@@ -293,6 +307,13 @@ export interface UniversalSendProps {
+@@ -293,6 +308,13 @@ export interface UniversalSendProps {
    dismissTo?: DismissTarget
    /** Which of the three steps is on screen — the host names its header by it. */
    onStepChange?: (step: PayStep) => void
@@ -15742,7 +15768,7 @@ index ce2a5cd..067dff5 100644
  }
  
  /**
-@@ -323,7 +344,8 @@ function UniversalSendInner(
+@@ -323,7 +345,8 @@ function UniversalSendInner(
      selectedAssetId,
      onSelectAsset,
      dismissTo = '/',
@@ -15752,7 +15778,7 @@ index ce2a5cd..067dff5 100644
    }: UniversalSendProps,
    ref: React.ForwardedRef<UniversalSendHandle>
  ) {
-@@ -341,16 +363,18 @@ function UniversalSendInner(
+@@ -341,16 +364,18 @@ function UniversalSendInner(
    // in) starts on 'amount' — the identity is already decided. Everything
    // else about this form is unchanged; `step` only decides which of the
    // sections below is on screen.
@@ -15774,7 +15800,7 @@ index ce2a5cd..067dff5 100644
    const [registryMatches, setRegistryMatches] = useState<RegistryProfile[]>([])
    const [registrySearching, setRegistrySearching] = useState(false)
    const [registryError, setRegistryError] = useState(false)
-@@ -411,6 +435,8 @@ function UniversalSendInner(
+@@ -411,6 +436,8 @@ function UniversalSendInner(
    const unit = asset?.assetId ?? null
    const sendAmount = figure.unit === unit ? figure.text : ''
    const setSendAmount = (text: string) => setFigure({ text, unit })
@@ -15783,7 +15809,7 @@ index ce2a5cd..067dff5 100644
    const [note, setNote] = useState('')
    const [notice, setNotice] = useState<{ type: 'error'; message: string } | null>(
      initialNotice ? { type: 'error', message: initialNotice } : null
-@@ -441,6 +467,10 @@ function UniversalSendInner(
+@@ -441,6 +468,10 @@ function UniversalSendInner(
      /** Whether the issuer has confirmed it yet — never claimed, only reported. */
      statusNote?: string
    } | null>(null)
@@ -15794,7 +15820,7 @@ index ce2a5cd..067dff5 100644
    /** Set once `sent` names a handle recipient who is not already a saved
     * contact — null while that check is pending or once it comes back "already saved". */
    const [offerAddContact, setOfferAddContact] = useState<{
-@@ -554,12 +584,17 @@ function UniversalSendInner(
+@@ -554,12 +585,17 @@ function UniversalSendInner(
    useEffect(() => {
      if (!contactsStore || walletUserId === null || recipient.selectedIdentity || target) {
        setContactMatches([])
@@ -15812,7 +15838,7 @@ index ce2a5cd..067dff5 100644
      return () => {
        cancelled = true
      }
-@@ -644,6 +679,21 @@ function UniversalSendInner(
+@@ -644,6 +680,21 @@ function UniversalSendInner(
        badgeClickURL: '',
        ...(c.cachedHandle ? { secondaryLine: c.cachedHandle } : {})
      }))
@@ -15834,7 +15860,7 @@ index ce2a5cd..067dff5 100644
      const seen = new Set(contactIdentities.map(c => c.identityKey))
      // Contacts, then the registry, then the overlay. A person the user has
      // already labelled is shown with that label; a registry row states the
-@@ -687,7 +737,7 @@ function UniversalSendInner(
+@@ -687,7 +738,7 @@ function UniversalSendInner(
        ...registryIdentities,
        ...recipient.searchResults.filter(r => !seen.has(r.identityKey))
      ]
@@ -15843,7 +15869,7 @@ index ce2a5cd..067dff5 100644
  
    /**
     * The handle of the row the user picked, so the success screen's "Save as
-@@ -712,6 +762,13 @@ function UniversalSendInner(
+@@ -712,6 +763,13 @@ function UniversalSendInner(
     */
    const [pickedHandle, setPickedHandle] = useState<{ identityKey: string; handle: string } | null>(null)
    const onSelectIdentity = (identity: RecipientRow) => {
@@ -15857,7 +15883,7 @@ index ce2a5cd..067dff5 100644
      const picked = identity.secondaryLine?.includes('@')
        ? { identityKey: identity.identityKey, handle: identity.secondaryLine }
        : undefined
-@@ -727,20 +784,118 @@ function UniversalSendInner(
+@@ -727,20 +785,118 @@ function UniversalSendInner(
    // Whether the resolved recipient is already a saved contact — the review
    // step's trust tag names this before "registered"/"unverified".
    const [targetIsContact, setTargetIsContact] = useState(false)
@@ -15979,10 +16005,11 @@ index ce2a5cd..067dff5 100644
    // The success screen's "Add to contacts" offer: only for a handle send, and
    // only once confirmed absent from contacts (checked fresh here rather than
    // reusing `targetIsContact` — `target` may already be cleared by the time
-@@ -926,6 +1081,16 @@ function UniversalSendInner(
+@@ -926,6 +1082,17 @@ function UniversalSendInner(
        const recipientName = recipient.selectedIdentity?.name
        const name = recipientName || abbreviateKey(to.identityKey)
        let paidSats = sats
++      let deliveredLive = false
 +      // A payment request: read it again first, and pay only the request that was reviewed.
 +      const answering = paymentRequest && paymentRequest.sender === to.identityKey.toLowerCase() ? paymentRequest : undefined
 +      if (answering) {
@@ -15996,7 +16023,7 @@ index ce2a5cd..067dff5 100644
        const viaMessageBox = async () => {
          const result = await sendViaHandle({
            wallet: wallet as any,
-@@ -943,7 +1108,8 @@ function UniversalSendInner(
+@@ -943,7 +1110,8 @@ function UniversalSendInner(
        }
        // Live first when this build and wallet can pay directly; the message box is the fallback,
        // offered only when the live attempt proved nothing was spent (see payIdentity).
@@ -16006,7 +16033,15 @@ index ce2a5cd..067dff5 100644
          ? async () => {
              const result = await directPay.sendDirect({
                recipient: to.identityKey,
-@@ -980,6 +1146,24 @@ function UniversalSendInner(
+@@ -953,6 +1121,7 @@ function UniversalSendInner(
+               recipientHost: to.messageBoxUrl
+             })
+             paidSats = result.satoshis
++            deliveredLive = result.ackStatus === 'accepted' && result.broadcast === 'sent'
+             return result
+           }
+         : undefined
+@@ -980,9 +1149,28 @@ function UniversalSendInner(
          throw new Error(t(outcome.key, outcome.params))
        }
        await loadOutbox()
@@ -16031,7 +16066,11 @@ index ce2a5cd..067dff5 100644
        // The overlay stages its own haptic (inside Celebration) and tone; firing
        // haptics.success() here would double the beat. Only a human-readable
        // name goes on the success screen — a raw identity key is noise there.
-@@ -1005,7 +1189,8 @@ function UniversalSendInner(
++      if (outcome.kind === 'paid_messagebox' || deliveredLive) void invitation.completed('payment')
+       setSent({
+         amount: paidSats,
+         recipient: recipient.selectedIdentity?.name,
+@@ -1005,20 +1193,22 @@ function UniversalSendInner(
        recipient.selectedIdentity,
        loadOutbox,
        t,
@@ -16041,7 +16080,30 @@ index ce2a5cd..067dff5 100644
      ]
    )
  
-@@ -1215,6 +1400,22 @@ function UniversalSendInner(
+   const sendAddress = useCallback(
+     async (to: Extract<RecipientTarget, { kind: 'address' }>, sats: number) => {
+       if (!wallet) throw new Error(t('wallet_not_ready'))
+-      const { paidSatoshis } = await sendToAddress({
++      const { paidSatoshis, sent } = await sendToAddress({
+         wallet: wallet as any,
+         adminOriginator,
+         address: to.address,
+         satoshis: sats,
+         note
+       })
++      if (sent) void invitation.completed('payment')
+       setSent({ amount: paidSatoshis, recipient: to.address })
+     },
+     [wallet, adminOriginator, note, t]
+@@ -1097,6 +1287,7 @@ function UniversalSendInner(
+           note
+         })
+         await loadOutbox()
++        if (!result.broadcastPending) void invitation.completed('payment')
+         setSent({
+           amount: result.satoshis,
+           recipient: to.paymail,
+@@ -1215,6 +1406,22 @@ function UniversalSendInner(
          flashResult({ type: 'error', message: t('enter_valid_amount') })
          return
        }
@@ -16064,7 +16126,7 @@ index ce2a5cd..067dff5 100644
        haptics.confirm()
        setIsSending(true)
        setTokenFailure(null)
-@@ -1290,7 +1491,8 @@ function UniversalSendInner(
+@@ -1290,7 +1497,8 @@ function UniversalSendInner(
      mandala.runtime,
      t,
      wallet,
@@ -16074,7 +16136,7 @@ index ce2a5cd..067dff5 100644
    ])
  
    const handleRetryError = useCallback(
-@@ -1611,12 +1813,13 @@ function UniversalSendInner(
+@@ -1611,12 +1819,13 @@ function UniversalSendInner(
      ref,
      () => ({
        back: () => {
@@ -16090,7 +16152,7 @@ index ce2a5cd..067dff5 100644
    )
    // Taken off `recipient` here rather than called through it below: calling it
    // as a method would make the whole (rebuilt every render) `recipient` object
-@@ -1646,6 +1849,7 @@ function UniversalSendInner(
+@@ -1646,6 +1855,7 @@ function UniversalSendInner(
    const reviewAssetIdentity = asset ? [asset.issuerName, shortAssetId(asset.assetId)].filter(Boolean).join(' · ') : ''
    const reviewPrimary =
      recipient.selectedIdentity?.name ||
@@ -16098,7 +16160,7 @@ index ce2a5cd..067dff5 100644
      (target?.kind === 'handle'
        ? abbreviateKey(target.identityKey)
        : target?.kind === 'address'
-@@ -1661,7 +1865,10 @@ function UniversalSendInner(
+@@ -1661,7 +1871,10 @@ function UniversalSendInner(
        ? pickedHandle?.identityKey === target.identityKey
          ? pickedHandle.handle
          : abbreviateKey(target.identityKey)
@@ -16110,7 +16172,7 @@ index ce2a5cd..067dff5 100644
    // Only a positive fact earns a line. A key that is neither a contact nor
    // registered (a scanned or pasted Identifier) gets nothing: there is no
    // check the payer could run here, so a warning would only cry wolf.
-@@ -1695,6 +1902,10 @@ function UniversalSendInner(
+@@ -1695,6 +1908,10 @@ function UniversalSendInner(
              ? { icon: 'mail-outline', text: t('pay_review_delivery_host'), host: linkHost }
              : undefined
    const showRouteRow = !!reviewRoute
@@ -16121,7 +16183,7 @@ index ce2a5cd..067dff5 100644
  
    return (
      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-@@ -1734,6 +1945,7 @@ function UniversalSendInner(
+@@ -1734,6 +1951,7 @@ function UniversalSendInner(
                recentLabel={t('contacts_recent')}
                paymailCheck={recipient.paymailCheck}
                onRetryPaymailCheck={recipient.retryPaymailCheck}
@@ -16129,7 +16191,7 @@ index ce2a5cd..067dff5 100644
                statusOverride={
                  recipientRefusal && !tokenAddressRefused
                    ? { text: recipientRefusal, tone: 'warning' }
-@@ -1764,21 +1976,7 @@ function UniversalSendInner(
+@@ -1764,21 +1982,7 @@ function UniversalSendInner(
                icon="arrow-forward"
                testID="pay-continue"
              />
@@ -16152,7 +16214,7 @@ index ce2a5cd..067dff5 100644
  
            {outbox.length > 0 && (
              <OutgoingSection
-@@ -1817,6 +2015,8 @@ function UniversalSendInner(
+@@ -1817,6 +2021,8 @@ function UniversalSendInner(
              availableText={
                holding ? (formatTokenAmount(holding.units, holding.asset.decimals) ?? undefined) : undefined
              }
@@ -16161,7 +16223,7 @@ index ce2a5cd..067dff5 100644
            />
  
            <PayCta
-@@ -1832,11 +2032,51 @@ function UniversalSendInner(
+@@ -1832,11 +2038,51 @@ function UniversalSendInner(
  
        {step === 'review' && target && (
          <>
@@ -16215,7 +16277,7 @@ index ce2a5cd..067dff5 100644
                {target.kind === 'handle' ? (
                  <ContactSigil
                    identityKey={target.identityKey}
-@@ -1876,6 +2116,22 @@ function UniversalSendInner(
+@@ -1876,6 +2122,22 @@ function UniversalSendInner(
                      </Text>
                    </View>
                  )}
@@ -16238,7 +16300,7 @@ index ce2a5cd..067dff5 100644
                </View>
              </View>
  
-@@ -1886,7 +2142,7 @@ function UniversalSendInner(
+@@ -1886,7 +2148,7 @@ function UniversalSendInner(
                  { borderBottomColor: colors.separator }
                ]}
              >
@@ -16247,7 +16309,7 @@ index ce2a5cd..067dff5 100644
                <View style={styles.reviewAmountBlock}>
                  {/* No adjustsFontSizeToFit / numberOfLines: iOS's shrink floor is a fixed 4pt and in this
                      flex row it collapsed the amount to illegible. A long amount wraps instead, so no digit
-@@ -1932,9 +2188,17 @@ function UniversalSendInner(
+@@ -1932,9 +2194,17 @@ function UniversalSendInner(
                </View>
              )}
  
@@ -16266,7 +16328,7 @@ index ce2a5cd..067dff5 100644
                  <TextInput
                    value={note}
                    onChangeText={setNote}
-@@ -1982,7 +2246,13 @@ function UniversalSendInner(
+@@ -1982,7 +2252,13 @@ function UniversalSendInner(
              <Text style={[styles.consequence, { color: colors.textSecondary }]}>{t('finish_or_cancel_outgoing')}</Text>
            )}
  
@@ -16281,7 +16343,7 @@ index ce2a5cd..067dff5 100644
            {e2eReceipt ? (
              <Text testID="e2e-broadcast-receipt" accessibilityLabel={`Test broadcaster accepted ${e2eReceipt}`}>
                Test broadcaster accepted
-@@ -2043,7 +2313,7 @@ function UniversalSendInner(
+@@ -2043,7 +2319,7 @@ function UniversalSendInner(
            amountText={sent.amountText}
            statusNote={sent.statusNote}
            recipientName={sent.recipient}
@@ -16290,7 +16352,7 @@ index ce2a5cd..067dff5 100644
            onDismiss={() => setSent(null)}
            dismissTo={dismissTo}
          />
-@@ -2070,7 +2340,6 @@ const styles = StyleSheet.create({
+@@ -2070,7 +2346,6 @@ const styles = StyleSheet.create({
      justifyContent: 'center',
      gap: spacing.sm,
      minHeight: 48,
@@ -16298,7 +16360,7 @@ index ce2a5cd..067dff5 100644
      borderRadius: radii.md,
      paddingVertical: spacing.md
    },
-@@ -2078,8 +2347,7 @@ const styles = StyleSheet.create({
+@@ -2078,8 +2353,7 @@ const styles = StyleSheet.create({
  
    // Review card (step "review"): label-left rows, hairlines between them.
    reviewCard: {
@@ -16308,7 +16370,7 @@ index ce2a5cd..067dff5 100644
      marginBottom: spacing.lg,
      overflow: 'hidden'
    },
-@@ -2093,20 +2361,27 @@ const styles = StyleSheet.create({
+@@ -2093,20 +2367,27 @@ const styles = StyleSheet.create({
      borderBottomWidth: StyleSheet.hairlineWidth
    },
    reviewRowLast: { borderBottomWidth: 0 },
@@ -16344,7 +16406,7 @@ index ce2a5cd..067dff5 100644
    reviewAmountBlock: { flex: 1 },
    reviewAmount: { ...typography.title2, fontWeight: '700', fontVariant: ['tabular-nums'] },
    reviewUnit: { ...typography.headline, fontWeight: '600' },
-@@ -2115,6 +2390,7 @@ const styles = StyleSheet.create({
+@@ -2115,6 +2396,7 @@ const styles = StyleSheet.create({
    reviewAssetIdentity: { ...typography.caption2, marginTop: 2, fontVariant: ['tabular-nums'] },
    reviewNoteInput: { ...typography.body, flex: 1, minWidth: 0, paddingVertical: 0 },
    reviewHostText: { ...typography.footnote, flex: 1 },
@@ -16352,7 +16414,7 @@ index ce2a5cd..067dff5 100644
  
    // Consequence line + call to action
    consequence: {
-@@ -2136,8 +2412,7 @@ const styles = StyleSheet.create({
+@@ -2136,8 +2418,7 @@ const styles = StyleSheet.create({
  
    // Outgoing section
    outgoingCard: {
@@ -16362,7 +16424,7 @@ index ce2a5cd..067dff5 100644
      overflow: 'hidden',
      marginBottom: spacing.lg
    },
-@@ -2172,44 +2447,14 @@ const styles = StyleSheet.create({
+@@ -2172,44 +2453,14 @@ const styles = StyleSheet.create({
    },
    outgoingButtons: {
      flexDirection: 'row',
@@ -25401,10 +25463,10 @@ index 0000000..3330591
 +export default ActivityScreen
 diff --git a/node_modules/@bsv/expo-wallet-toolbox/ui/screens/AskForMoneyScreen.tsx b/node_modules/@bsv/expo-wallet-toolbox/ui/screens/AskForMoneyScreen.tsx
 new file mode 100644
-index 0000000..a4b5190
+index 0000000..8f73ad6
 --- /dev/null
 +++ b/node_modules/@bsv/expo-wallet-toolbox/ui/screens/AskForMoneyScreen.tsx
-@@ -0,0 +1,248 @@
+@@ -0,0 +1,250 @@
 +/**
 + * Send someone a payment request: desktop's "Send someone a payment request" under Get paid.
 + * Who (a saved person, or a pasted identifier or payment link), how much, and what it's for;
@@ -25413,6 +25475,7 @@ index 0000000..a4b5190
 + *
 + * Route params: `to` (identity key) and `sats` fill the form in.
 + */
++import { invitation } from '../../../../../components/feedback/invitation'
 +import React, { useMemo, useState } from 'react'
 +import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 +import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -25512,6 +25575,7 @@ index 0000000..a4b5190
 +        description: forWhat.trim() || 'BSV payment request',
 +        expiresAt: Date.now() + REQUEST_LIFETIME_MS
 +      })
++      void invitation.completed('request')
 +      showToast(t('payy_request_sent'), { type: 'success' })
 +      router.back()
 +    } catch (problem) {
@@ -32865,3 +32929,32 @@ index b4cde4c..6ef719e 100644
  
  export type DetailActionKey = 'refresh' | 'explorer' | 'abort' | 'cancel-parked' | 'request-confirmation'
  
+diff --git a/node_modules/@bsv/expo-wallet-toolbox/core/pay/rails/address.ts b/node_modules/@bsv/expo-wallet-toolbox/core/pay/rails/address.ts
+index b5f2b43..65aa00e 100644
+--- a/node_modules/@bsv/expo-wallet-toolbox/core/pay/rails/address.ts
++++ b/node_modules/@bsv/expo-wallet-toolbox/core/pay/rails/address.ts
+@@ -648,7 +648,7 @@ export async function sendToAddress(args: {
+    * description in their own activity list, nothing more.
+    */
+   note?: string
+-}): Promise<{ paidSatoshis: number }> {
++}): Promise<{ paidSatoshis: number; sent: boolean }> {
+   const { wallet, adminOriginator, address, satoshis, note } = args
+   const sats = Math.round(Number(satoshis))
+   if (!Number.isFinite(sats) || sats <= 0) throw new Error('Invalid amount')
+@@ -677,11 +677,12 @@ export async function sendToAddress(args: {
+       ...(isSendMax ? { options: { randomizeOutputs: false } } : {})
+     },
+     adminOriginator
+-  )) as { tx?: number[] }
+-  if (!isSendMax) return { paidSatoshis: sats }
++  )) as { tx?: number[]; txid?: string; sendWithResults?: { status?: string }[] }
++  const sent = !!result?.txid && !result.sendWithResults?.some(r => r.status === 'failed')
++  if (!isSendMax) return { paidSatoshis: sats, sent }
+   if (!result.tx) throw new Error('Could not determine send-max amount')
+   const tx = Transaction.fromAtomicBEEF(result.tx)
+   const paid = tx.outputs[0]?.satoshis
+   if (typeof paid !== 'number' || paid <= 0) throw new Error('Could not determine send-max amount')
+-  return { paidSatoshis: paid }
++  return { paidSatoshis: paid, sent }
+ }
