@@ -1,5 +1,18 @@
 package expo.modules.securesurface
 
+import android.app.Activity
+import android.content.res.Configuration
+import android.provider.MediaStore
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.net.Uri
+import android.util.Base64
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import expo.modules.kotlin.Promise
+import java.io.ByteArrayOutputStream
+import kotlin.concurrent.thread
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -24,6 +37,8 @@ import expo.modules.kotlin.modules.ModuleDefinition
  *   preview hides it) and clears it after expireSeconds if it is still ours.
  */
 class SecureSurfaceModule : Module() {
+  private val imageRequestCode = 5468
+  private var imagePromise: Promise? = null
   private val handler = Handler(Looper.getMainLooper())
   private var pendingClear: Runnable? = null
   private var clipListener: ClipboardManager.OnPrimaryClipChangedListener? = null
@@ -33,8 +48,83 @@ class SecureSurfaceModule : Module() {
   private val clipboard: ClipboardManager?
     get() = appContext.reactContext?.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
 
+  // Android 14+ reports the event without granting access to the photo library.
+  // Keep the API 34 class out of the module fields on older Android versions.
+  private var observing = false
+  private var removeScreenshotCallback: (() -> Unit)? = null
+
+  private fun updateScreenshotCallback() {
+    removeScreenshotCallback?.invoke()
+    removeScreenshotCallback = null
+    if (!observing || Build.VERSION.SDK_INT < 34) return
+    val activity = appContext.currentActivity ?: return
+    val callback = Activity.ScreenCaptureCallback { sendEvent("onScreenshot", emptyMap<String, Any>()) }
+    activity.registerScreenCaptureCallback(activity.mainExecutor, callback)
+    removeScreenshotCallback = { activity.unregisterScreenCaptureCallback(callback) }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("SecureSurface")
+    Events("onScreenshot")
+    OnStartObserving("onScreenshot") {
+      handler.post { observing = true; updateScreenshotCallback() }
+    }
+    OnStopObserving("onScreenshot") {
+      handler.post { observing = false; updateScreenshotCallback() }
+    }
+    OnActivityEntersForeground { handler.post { updateScreenshotCallback() } }
+    OnActivityEntersBackground {
+      handler.post { removeScreenshotCallback?.invoke(); removeScreenshotCallback = null }
+    }
+
+    AsyncFunction("pickFeedbackImage") { promise: Promise ->
+      val activity = appContext.currentActivity
+      if (activity == null || imagePromise != null) {
+        promise.reject("ERR_FEEDBACK_PICK", "Photo picker unavailable", null)
+        return@AsyncFunction
+      }
+      imagePromise = promise
+      try {
+        val intent = PickVisualMedia().createIntent(activity, PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+        // Android owns the tabs. Match the app's monochrome controls with a
+        // neutral accent inside Photo Picker's allowed luminance range.
+        if (Build.VERSION.SDK_INT >= 35 && intent.action == MediaStore.ACTION_PICK_IMAGES) {
+          val night = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+          val accent = if (night == Configuration.UI_MODE_NIGHT_YES) 0xFFD4D4D4L else 0xFF424242L
+          intent.putExtra(MediaStore.EXTRA_PICK_IMAGES_ACCENT_COLOR, accent)
+        }
+        activity.startActivityForResult(intent, imageRequestCode)
+      } catch (e: Exception) {
+        imagePromise = null
+        promise.reject("ERR_FEEDBACK_PICK", "Could not open photo picker", e)
+      }
+    }.runOnQueue(Queues.MAIN)
+
+    OnActivityResult { activity, (code, result, intent) ->
+      if (code != imageRequestCode) return@OnActivityResult
+      val promise = imagePromise ?: return@OnActivityResult
+      imagePromise = null
+      val uri = PickVisualMedia().parseResult(result, intent)
+      if (uri == null) {
+        promise.resolve(null)
+        return@OnActivityResult
+      }
+      val context = activity.applicationContext
+      thread(name = "FeedbackImage") {
+        try {
+          promise.resolve(readImage(context, uri))
+        } catch (e: Exception) {
+          promise.reject("ERR_FEEDBACK_PICK", "Could not read image", e)
+        }
+      }
+    }
+
+    AsyncFunction("copyFeedbackImage") { base64: String ->
+      val context = appContext.reactContext ?: return@AsyncFunction false
+      val cm = clipboard ?: return@AsyncFunction false
+      FeedbackImageProvider.copy(context, cm, Base64.decode(base64, Base64.NO_WRAP))
+      true
+    }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("setSecureWindow") { enabled: Boolean ->
       val activity = appContext.currentActivity ?: return@AsyncFunction
@@ -69,11 +159,43 @@ class SecureSurfaceModule : Module() {
     }.runOnQueue(Queues.MAIN)
 
     OnDestroy {
+      handler.post { observing = false; updateScreenshotCallback() }
       pendingClear?.let { handler.removeCallbacks(it) }
       pendingClear = null
       clipListener?.let { listener -> clipboard?.removePrimaryClipChangedListener(listener) }
       clipListener = null
     }
+  }
+
+  // Re-encode pixels without the original metadata, bounding memory for large photos.
+  private fun readImage(context: Context, uri: Uri): String {
+    require(uri.scheme == "content")
+    val resolver = context.contentResolver
+    val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+      ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
+        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        val scale = maxOf(info.size.width, info.size.height) / 2048.0
+        if (scale > 1) decoder.setTargetSize(
+          (info.size.width / scale).toInt().coerceAtLeast(1),
+          (info.size.height / scale).toInt().coerceAtLeast(1)
+        )
+      }
+    } else {
+      val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      resolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, options) }
+      options.inJustDecodeBounds = false
+      while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize > 2048) {
+        options.inSampleSize *= 2
+      }
+      requireNotNull(resolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, options) })
+    }
+    val output = ByteArrayOutputStream()
+    try {
+      check(bitmap.compress(Bitmap.CompressFormat.JPEG, 92, output))
+    } finally {
+      bitmap.recycle()
+    }
+    return Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
   }
 
   private fun watchForReplacement(cm: ClipboardManager, text: String) {

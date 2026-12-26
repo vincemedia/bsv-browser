@@ -16,6 +16,9 @@
  * Later work adds its rows to these sections (approval controls, backup checks); keep
  * each section's rows in its own block below.
  */
+import { openFeedback } from '@/components/feedback/invitation'
+import { openStarPage } from '@/components/feedback/github'
+import { feedbackWords } from '@/components/feedback/words'
 import React, { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { observer } from 'mobx-react-lite'
@@ -53,7 +56,8 @@ import { WALLET_SETTINGS_INDEX, searchSettings } from '@/components/settings/set
 const go = (path: string) => router.push(path as never)
 
 function WalletSettingsTabBase() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const feedback = feedbackWords(i18n?.language)
   const { scrolled, onScroll, scrollEventThrottle } = useHeaderScroll()
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
@@ -193,8 +197,10 @@ function WalletSettingsTabBase() {
     sectionRows[section].filter(key => !matched || matched.has(key))
   const show = (section: keyof typeof sectionRows, key: string) => shownIn(section).includes(key)
   const lastIn = (section: keyof typeof sectionRows, key: string) => shownIn(section).slice(-1)[0] === key
+  const showStar = !searching || (feedback.star + ' github star').toLowerCase().includes(query.trim().toLowerCase())
+  const showFeedback = !searching || (feedback.title + ' bug report github idea').toLowerCase().includes(query.trim().toLowerCase())
   const nothingFound =
-    searching && (Object.keys(sectionRows) as (keyof typeof sectionRows)[]).every(s => !shownIn(s).length)
+    searching && !showFeedback && !showStar && (Object.keys(sectionRows) as (keyof typeof sectionRows)[]).every(s => !shownIn(s).length)
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -474,6 +480,12 @@ function WalletSettingsTabBase() {
           </GroupedSection>
         ) : null}
 
+        {(showStar || showFeedback) && (
+          <GroupedSection>
+            {showStar && <ListRow label={feedback.star} icon="star-outline" onPress={() => void openStarPage(feedback.failed)} isLast={!showFeedback} />}
+            {showFeedback && <ListRow label={feedback.title} icon="chatbubble-outline" onPress={openFeedback} isLast />}
+          </GroupedSection>
+        )}
         {/* ── App settings ── the app-wide ones: lock, privacy, language, the browser */}
         {searching ? null : (
           <GroupedSection>

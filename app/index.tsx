@@ -903,6 +903,10 @@ const Browser = observer(function Browser() {
   const { t, i18n } = useTranslation()
   const { isWeb2Mode } = useBrowserMode()
   const sheet = useSheet()
+  useEffect(() => {
+    uiStore.setBrowserSheetOpen(sheet.isOpen)
+    return () => uiStore.setBrowserSheetOpen(false)
+  }, [sheet.isOpen])
   // "App settings" in a profile's settings opens this screen's settings sheet
   useEffect(() => listenForAppSettings(() => sheet.push('settings')), [sheet])
 

@@ -54,6 +54,7 @@ import { registerToolboxEmptyStates } from '@/components/art/toolboxEmptyStates'
 import appearanceStore from '@/stores/appearanceStore'
 import { registerSiteSecurityProvider } from '@/utils/siteSecurity'
 import { registerAppDirectory } from '@/utils/apps/appDirectory'
+import { FeedbackHost } from '@/components/feedback/FeedbackHost'
 import { AppLockGate } from '@/components/ui/AppLockGate'
 import { LaunchCover } from '@/components/LaunchCover'
 import { WidgetSync } from '@/components/widget/WidgetSync'
@@ -325,6 +326,7 @@ export default function RootLayout() {
                           {/* "What's an identifier?": the one sheet every tappable Identifier term opens. */}
                           <IdentifierSheetHost />
                           <AppToastHost />
+                          <FeedbackHost />
                           {e2eBuild ? <E2EStatus /> : null}
                           <StatusBarSync />
                           {/* Settings → Security: app lock and the app-switcher cover. Last, so it sits above everything. */}

@@ -8,6 +8,9 @@
 import { requireOptionalNativeModule } from 'expo'
 
 interface SecureSurfaceNative {
+  addListener?(event: 'onScreenshot', fn: () => void): { remove(): void }
+  pickFeedbackImage?(): Promise<string | null>
+  copyFeedbackImage?(jpeg: string): Promise<boolean>
   setSecureWindow(enabled: boolean): Promise<void>
   setRecentsHidden(hidden: boolean): Promise<void>
   setSensitiveString(text: string, expireSeconds: number): Promise<boolean>
@@ -66,4 +69,24 @@ export async function setSensitiveString(text: string, expireSeconds: number): P
   } catch {
     return false
   }
+}
+
+/** Event only. No screenshot pixels or photo library access. */
+export function listenForScreenshot(fn: () => void) {
+  const sub = native()?.addListener?.('onScreenshot', fn)
+  return () => sub?.remove()
+}
+
+/** Only show the opt-in on builds with both halves of the native handoff. */
+export function canPickFeedbackImage() {
+  const mod = native()
+  return !!(mod?.pickFeedbackImage && mod.copyFeedbackImage)
+}
+
+export async function pickFeedbackImage() {
+  return native()?.pickFeedbackImage?.() ?? null
+}
+
+export async function copyFeedbackImage(jpeg: string) {
+  return native()?.copyFeedbackImage?.(jpeg) ?? false
 }

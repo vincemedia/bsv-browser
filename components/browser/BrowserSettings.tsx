@@ -41,7 +41,9 @@ import { SearchEngineIcon } from '@/components/browser/SearchEngineIcon'
 import uiStore from '@/stores/uiStore'
 import appearanceStore, { type AppearanceMode } from '@/stores/appearanceStore'
 import packageJson from '@/package.json'
-import { bugReportUrl } from '@/utils/bugReport'
+import { canDetect, openFeedback, useScreenshots, setScreenshots } from '@/components/feedback/invitation'
+import { openStarPage } from '@/components/feedback/github'
+import { feedbackWords } from '@/components/feedback/words'
 import { router } from 'expo-router'
 import * as LocalAuthentication from 'expo-local-authentication'
 import { useLanguage } from '@bsv/expo-wallet-toolbox/core/i18n/translations'
@@ -98,9 +100,15 @@ const hostOf = (url: string) => {
 
 const BrowserSettingsBase: React.FC = () => {
   const { colors } = useTheme()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const feedback = feedbackWords(i18n?.language)
   const { getItem, setItem } = useLocalStorage()
   const sheet = useSheet()
+  const screenshots = useScreenshots()
+  const giveFeedback = () => {
+    sheet.close()
+    openFeedback()
+  }
 
   const [homepageUrl, setHomepageUrl] = useState(DEFAULT_HOMEPAGE_URL)
   const [homepageDraft, setHomepageDraft] = useState(DEFAULT_HOMEPAGE_URL)
@@ -658,13 +666,26 @@ const BrowserSettingsBase: React.FC = () => {
       onPress: reveal(() => openPage(LICENCES_URL))
     },
     {
-      key: 'bug',
-      label: t('bug_report'),
-      section: t('settings_about_section'),
-      icon: 'bug-outline',
-      terms: 'feedback problem',
-      onPress: reveal(() => Linking.openURL(bugReportUrl()))
-    }
+      key: 'github-star',
+      label: feedback.star,
+      section: t('settings_help_section'),
+      icon: 'star-outline',
+      terms: 'github star support open source',
+      onPress: reveal(() => void openStarPage(feedback.failed))
+    },
+    {
+      key: 'feedback',
+      label: feedback.title,
+      section: t('settings_help_section'),
+      icon: 'chatbubble-outline',
+      terms: 'feedback bug report problem idea github',
+      onPress: reveal(giveFeedback)
+    },
+    ...(canDetect ? [{
+      key: 'screenshots', label: feedback.screenshots, subtitle: feedback.screenshotHint, section: t('settings_help_section'),
+      icon: 'camera-outline' as const, terms: 'feedback screenshots',
+      toggle: {value: !!screenshots, onChange: setScreenshots, disabled: screenshots === null}
+    }] : [])
   ]
   const q = query.trim().toLowerCase()
   const results = q
@@ -1093,6 +1114,10 @@ const BrowserSettingsBase: React.FC = () => {
 
       {/* ── Help & legal ── */}
       <GroupedSection header={t('settings_help_section')}>
+        <ListRow label={feedback.star} icon="star-outline" onPress={() => void openStarPage(feedback.failed)} />
+        <ListRow label={feedback.title} icon="chatbubble-outline" onPress={giveFeedback} />
+        {canDetect && <SwitchRow label={feedback.screenshots} subtitle={feedback.screenshotHint} subtitleLines={3}
+          icon="camera-outline" value={!!screenshots} disabled={screenshots === null} onChange={setScreenshots} />}
         <ListRow label={t('help')} icon="help-circle-outline" onPress={() => openPage(HELP_URL)} />
         <ListRow
           label={t('take_the_tour')}
@@ -1109,8 +1134,7 @@ const BrowserSettingsBase: React.FC = () => {
       {/* ── About ── */}
       <GroupedSection header={t('settings_about_section')}>
         <ListRow label={t('app_version')} value={packageJson.version} icon="information-circle-outline" />
-        <ListRow label={t('wset_logs_title')} icon="terminal-outline" onPress={() => openWalletSettings(WALLET_SETTINGS_ROUTES.logs)} />
-        <ListRow label={t('bug_report')} icon="bug-outline" onPress={() => Linking.openURL(bugReportUrl())} isLast />
+        <ListRow label={t('wset_logs_title')} icon="terminal-outline" onPress={() => openWalletSettings(WALLET_SETTINGS_ROUTES.logs)} isLast />
       </GroupedSection>
     </ScrollView>
   )
